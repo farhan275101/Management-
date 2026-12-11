@@ -2,7 +2,8 @@
 
 export const STORAGE_KEYS = {
   PARTIES: "weavora_parties",
-  KARIGERS: "weavora_karigers"
+  KARIGERS: "weavora_karigers",
+  STOCK_IN: "stock_in_list"
 };
 
 /**
@@ -73,4 +74,18 @@ export function deleteRecord(key, id) {
   const filtered = list.filter((item) => item.id !== id);
   saveData(key, filtered);
   return filtered;
+}
+
+/**
+ * Stock IN ki list get karne ke liye
+ */
+export function getStockInList() {
+  return getData(STORAGE_KEYS.STOCK_IN, []);
+}
+
+/**
+ * Stock IN entry ko localStorage ke stock_in_list array me save karne ke liye
+ */
+export function saveStockIn(data) {
+  return addRecord(STORAGE_KEYS.STOCK_IN, data);
 }
