@@ -5,9 +5,8 @@ import {
   generateId
 } from "../db.js";
 
-// My Firm ke liye fixed storage key & fixed ID
-const FIRM_STORAGE_KEY = "weavora_my_firm";
-const FIXED_FIRM_ID = "FIRM-001";
+// Multi-Firm list ke liye localStorage key
+const FIRMS_STORAGE_KEY = "weavora_firms";
 
 // Module State
 let activeTab = "party"; // "party" | "karigar" | "firm"
@@ -15,7 +14,7 @@ let editingId = null;
 let searchQuery = "";
 
 /* ================================
-   UTILITY HELPERS
+   1. UTILITY HELPERS
    ================================ */
 function escapeHTML(str = "") {
   return String(str)
@@ -46,7 +45,7 @@ function showToast(message, isError = false) {
 }
 
 /**
- * Auto ID generator (e.g. P-001, K-001)
+ * Auto ID Generator (jaise P-001, K-001, F-001)
  */
 function generateAutoCode(list, prefix) {
   let maxNum = 0;
@@ -64,7 +63,7 @@ function generateAutoCode(list, prefix) {
 }
 
 /**
- * Mobile number normalization & duplicate check
+ * Mobile number duplicate check (Edit ke waqt current ID ignore karega)
  */
 function normalizeMobile(mobile = "") {
   return String(mobile).replace(/\s+/g, "").trim();
@@ -74,21 +73,20 @@ function isDuplicateMobile(list, mobile, ignoreId = null) {
   const clean = normalizeMobile(mobile);
   if (!clean) return false;
   return list.some(
-    (item) =>
-      normalizeMobile(item.mobile) === clean && item.id !== ignoreId
+    (item) => normalizeMobile(item.mobile) === clean && item.id !== ignoreId
   );
 }
 
 /* ================================
-   CRUD DATA FUNCTIONS (LocalStorage)
+   2. DATA CRUD FUNCTIONS (LocalStorage)
    ================================ */
 
-// --- PARTY CRUD ---
-function getParties() {
+// --- PARTY FUNCTIONS ---
+export function getParties() {
   return getData(STORAGE_KEYS.PARTIES, []);
 }
 
-function savePartyRecord(payload, editId = null) {
+export function saveParty(payload, editId = null) {
   const list = getParties();
 
   if (isDuplicateMobile(list, payload.mobile, editId)) {
@@ -115,17 +113,18 @@ function savePartyRecord(payload, editId = null) {
   return { success: true, mode: "created", code: newParty.code };
 }
 
-function deletePartyRecord(id) {
+export function deleteParty(id) {
   const filtered = getParties().filter((item) => item.id !== id);
   saveData(STORAGE_KEYS.PARTIES, filtered);
+  return filtered;
 }
 
-// --- KARIGAR CRUD ---
-function getKarigars() {
+// --- KARIGAR FUNCTIONS ---
+export function getKarigars() {
   return getData(STORAGE_KEYS.KARIGERS, []);
 }
 
-function saveKarigarRecord(payload, editId = null) {
+export function saveKarigar(payload, editId = null) {
   const list = getKarigars();
 
   if (isDuplicateMobile(list, payload.mobile, editId)) {
@@ -152,94 +151,143 @@ function saveKarigarRecord(payload, editId = null) {
   return { success: true, mode: "created", code: newKarigar.code };
 }
 
-function deleteKarigarRecord(id) {
+export function deleteKarigar(id) {
   const filtered = getKarigars().filter((item) => item.id !== id);
   saveData(STORAGE_KEYS.KARIGERS, filtered);
+  return filtered;
 }
 
-// --- MY FIRM CRUD ---
-function getMyFirm() {
-  return getData(FIRM_STORAGE_KEY, {
-    id: FIXED_FIRM_ID,
-    firmName: "",
-    mobile: "",
-    gst: "",
-    address: ""
-  });
+// --- MY FIRM FUNCTIONS (Multi-Firm Support) ---
+export function getFirms() {
+  return getData(FIRMS_STORAGE_KEY, []);
 }
 
-function saveMyFirm(payload) {
-  const firmObj = {
-    id: FIXED_FIRM_ID,
-    ...payload,
-    updatedAt: new Date().toISOString()
+export function saveFirm(payload, editId = null) {
+  const list = getFirms();
+
+  if (editId) {
+    const updated = list.map((item) =>
+      item.id === editId ? { ...item, ...payload } : item
+    );
+    saveData(FIRMS_STORAGE_KEY, updated);
+    return { success: true, mode: "updated" };
+  }
+
+  const newFirm = {
+    id: generateId(),
+    code: generateAutoCode(list, "F"),
+    createdAt: new Date().toISOString(),
+    ...payload
   };
-  saveData(FIRM_STORAGE_KEY, firmObj);
-  return firmObj;
+  list.unshift(newFirm);
+  saveData(FIRMS_STORAGE_KEY, list);
+  return { success: true, mode: "created", code: newFirm.code };
+}
+
+export function deleteFirm(id) {
+  const filtered = getFirms().filter((item) => item.id !== id);
+  saveData(FIRMS_STORAGE_KEY, filtered);
+  return filtered;
 }
 
 /* ================================
-   UI RENDERING FUNCTIONS
+   3. UI RENDER HELPERS
    ================================ */
 
 /**
- * Tabs ke neeche wala Register count update karta hai
+ * Hamesha dikhne wale Register counts update karta hai
  */
 function updateRegisterCounts() {
-  const pCount = document.getElementById("regPartyCount");
-  const kCount = document.getElementById("regKarigarCount");
-  if (pCount) pCount.textContent = getParties().length;
-  if (kCount) kCount.textContent = getKarigars().length;
+  const pEl = document.getElementById("regPartyCount");
+  const kEl = document.getElementById("regKarigarCount");
+  const fEl = document.getElementById("regFirmCount");
+
+  if (pEl) pEl.textContent = getParties().length;
+  if (kEl) kEl.textContent = getKarigars().length;
+  if (fEl) fEl.textContent = getFirms().length;
 }
 
 /**
- * Right side ki List/Table render aur filter karta hai (Name ya Mobile se)
+ * Active tab ke hisab se list data return karta hai
+ */
+function getActiveList() {
+  if (activeTab === "party") return getParties();
+  if (activeTab === "karigar") return getKarigars();
+  return getFirms();
+}
+
+/**
+ * Right side ki List/Table render aur Search (Name ya Mobile) filter karta hai
  */
 function renderMasterTable() {
   const tbody = document.getElementById("mastersTableBody");
-  const listCountEl = document.getElementById("mastersFilteredCount");
-  if (!tbody || !listCountEl) return;
+  const countEl = document.getElementById("mastersFilteredCount");
+  if (!tbody || !countEl) return;
 
-  const isParty = activeTab === "party";
-  const list = isParty ? getParties() : getKarigars();
+  const list = getActiveList();
   const q = searchQuery.trim().toLowerCase();
 
-  // Name ya Mobile No se filter
+  // Naam (Party/Karigar/Firm) ya Mobile No se filter
   const filtered = q
     ? list.filter((item) => {
-        const nameMatch = String(item.name || "").toLowerCase().includes(q);
-        const mobileMatch = String(item.mobile || "").toLowerCase().includes(q);
-        return nameMatch || mobileMatch;
+        const displayName = String(item.name || item.firmName || "").toLowerCase();
+        const mobileStr = String(item.mobile || "").toLowerCase();
+        return displayName.includes(q) || mobileStr.includes(q);
       })
     : list;
 
-  listCountEl.textContent = `${filtered.length} of ${list.length} ${
-    isParty ? "Parties" : "Karigars"
-  }`;
+  const labelMap = {
+    party: "Parties",
+    karigar: "Karigars",
+    firm: "Firms"
+  };
+  countEl.textContent = `Showing ${filtered.length} of ${list.length} ${labelMap[activeTab]}`;
 
   if (filtered.length === 0) {
+    const emptyColspan = activeTab === "party" ? 5 : 4;
     tbody.innerHTML = `
       <tr>
-        <td colspan="5" class="empty-state">
-          Koi ${isParty ? "Party" : "Karigar"} record nahi mila. Left form se naya add karein.
+        <td colspan="${emptyColspan}" class="empty-state">
+          Koi record nahi mila. Left side wale form se naya add karein.
         </td>
       </tr>
     `;
     return;
   }
 
-  if (isParty) {
+  if (activeTab === "party") {
     tbody.innerHTML = filtered
       .map(
         (item) => `
         <tr>
           <td>
             <div><strong>${escapeHTML(item.name)}</strong></div>
-            <small class="code-tag">${escapeHTML(item.code || "P-000")}</small>
+            <small class="code-tag">${escapeHTML(item.code || "P-001")}</small>
           </td>
           <td>${escapeHTML(item.mobile || "-")}</td>
           <td><span class="type-badge">${escapeHTML(item.type || "Direct")}</span></td>
           <td>${escapeHTML(item.agentName || "-")}</td>
+          <td>
+            <div class="action-btns">
+              <button type="button" class="btn-sm edit-master-btn" data-id="${item.id}">Edit</button>
+              <button type="button" class="btn-sm delete delete-master-btn" data-id="${item.id}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `
+      )
+      .join("");
+  } else if (activeTab === "karigar") {
+    tbody.innerHTML = filtered
+      .map(
+        (item) => `
+        <tr>
+          <td>
+            <div><strong>${escapeHTML(item.name)}</strong></div>
+            <small class="code-tag">${escapeHTML(item.code || "K-001")}</small>
+          </td>
+          <td>${escapeHTML(item.mobile || "-")}</td>
+          <td>${escapeHTML(item.address || "-")}</td>
           <td>
             <div class="action-btns">
               <button type="button" class="btn-sm edit-master-btn" data-id="${item.id}">Edit</button>
@@ -256,11 +304,10 @@ function renderMasterTable() {
         (item) => `
         <tr>
           <td>
-            <div><strong>${escapeHTML(item.name)}</strong></div>
-            <small class="code-tag">${escapeHTML(item.code || "K-000")}</small>
+            <div><strong>${escapeHTML(item.firmName)}</strong></div>
+            <small class="code-tag">${escapeHTML(item.code || "F-001")}</small>
           </td>
-          <td><span class="type-badge">${escapeHTML(item.workStage || "-")}</span></td>
-          <td><strong>${escapeHTML(item.qty || "0")}</strong></td>
+          <td>${escapeHTML(item.gst || "-")}</td>
           <td>${escapeHTML(item.mobile || "-")}</td>
           <td>
             <div class="action-btns">
@@ -274,7 +321,7 @@ function renderMasterTable() {
       .join("");
   }
 
-  // Bind Edit & Delete buttons
+  // Edit Button Events
   tbody.querySelectorAll(".edit-master-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = list.find((entry) => entry.id === btn.dataset.id);
@@ -284,13 +331,12 @@ function renderMasterTable() {
     });
   });
 
+  // Delete Button Events
   tbody.querySelectorAll(".delete-master-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (isParty) {
-        deletePartyRecord(btn.dataset.id);
-      } else {
-        deleteKarigarRecord(btn.dataset.id);
-      }
+      if (activeTab === "party") deleteParty(btn.dataset.id);
+      else if (activeTab === "karigar") deleteKarigar(btn.dataset.id);
+      else deleteFirm(btn.dataset.id);
 
       if (editingId === btn.dataset.id) {
         editingId = null;
@@ -304,19 +350,20 @@ function renderMasterTable() {
 }
 
 /**
- * Left Form HTML generator (Party / Karigar / My Firm)
+ * Left Side (40%) Form HTML
  */
 function buildLeftFormHtml(prefillItem) {
+  const isEditing = Boolean(editingId && prefillItem);
+
   if (activeTab === "party") {
-    const isEditing = Boolean(editingId && prefillItem);
-    const nextCode = isEditing
+    const codePreview = isEditing
       ? prefillItem.code || "P-001"
       : generateAutoCode(getParties(), "P");
 
     return `
       <div class="panel-card-header">
         <h2 class="panel-card-title">${isEditing ? "Edit Party" : "Add New Party"}</h2>
-        <span class="code-tag">${escapeHTML(nextCode)}</span>
+        <span class="code-tag">${escapeHTML(codePreview)}</span>
       </div>
 
       <form id="masterEntryForm" class="master-form">
@@ -353,7 +400,7 @@ function buildLeftFormHtml(prefillItem) {
 
           <div class="input-group">
             <label for="pAgentName">Agent Name</label>
-            <input type="text" id="pAgentName" placeholder="Agent ka naam (agar ho)" value="${escapeHTML(prefillItem?.agentName || "")}" />
+            <input type="text" id="pAgentName" placeholder="Agent ka naam" value="${escapeHTML(prefillItem?.agentName || "")}" />
           </div>
         </div>
 
@@ -372,49 +419,20 @@ function buildLeftFormHtml(prefillItem) {
   }
 
   if (activeTab === "karigar") {
-    const isEditing = Boolean(editingId && prefillItem);
-    const nextCode = isEditing
+    const codePreview = isEditing
       ? prefillItem.code || "K-001"
       : generateAutoCode(getKarigars(), "K");
-    const stages = [
-      "Cutting",
-      "Embroidery",
-      "Calender",
-      "Stone",
-      "Jhalar",
-      "Dyeing",
-      "Finishing"
-    ];
 
     return `
       <div class="panel-card-header">
         <h2 class="panel-card-title">${isEditing ? "Edit Karigar" : "Add New Karigar"}</h2>
-        <span class="code-tag">${escapeHTML(nextCode)}</span>
+        <span class="code-tag">${escapeHTML(codePreview)}</span>
       </div>
 
       <form id="masterEntryForm" class="master-form">
         <div class="input-group">
           <label for="kName">Karigar Name *</label>
           <input type="text" id="kName" placeholder="e.g., Rameshbhai Karigar" value="${escapeHTML(prefillItem?.name || "")}" required />
-        </div>
-
-        <div class="form-two-col">
-          <div class="input-group">
-            <label for="kStage">Work Stage *</label>
-            <select id="kStage" required>
-              ${stages
-                .map(
-                  (st) =>
-                    `<option value="${st}" ${prefillItem?.workStage === st ? "selected" : ""}>${st}</option>`
-                )
-                .join("")}
-            </select>
-          </div>
-
-          <div class="input-group">
-            <label for="kQty">Qty (Pcs)</label>
-            <input type="number" id="kQty" min="0" placeholder="e.g., 100" value="${escapeHTML(prefillItem?.qty ?? "")}" />
-          </div>
         </div>
 
         <div class="input-group">
@@ -441,103 +459,83 @@ function buildLeftFormHtml(prefillItem) {
     `;
   }
 
-  // My Firm Form
-  const firm = getMyFirm();
+  // 3. My Firm Form (Multi-Firm)
+  const codePreview = isEditing
+    ? prefillItem.code || "F-001"
+    : generateAutoCode(getFirms(), "F");
+
   return `
     <div class="panel-card-header">
-      <h2 class="panel-card-title">My Firm Details</h2>
-      <span class="code-tag">${FIXED_FIRM_ID}</span>
+      <h2 class="panel-card-title">${isEditing ? "Edit Firm" : "Add New Firm"}</h2>
+      <span class="code-tag">${escapeHTML(codePreview)}</span>
     </div>
 
     <form id="masterEntryForm" class="master-form">
       <div class="input-group">
         <label for="fName">Firm Name *</label>
-        <input type="text" id="fName" placeholder="e.g., WEAVORA Saree House" value="${escapeHTML(firm.firmName || "")}" required />
+        <input type="text" id="fName" placeholder="e.g., WEAVORA Saree House" value="${escapeHTML(prefillItem?.firmName || "")}" required />
       </div>
 
       <div class="form-two-col">
         <div class="input-group">
           <label for="fMobile">Mobile No *</label>
-          <input type="tel" id="fMobile" placeholder="e.g., 9825012345" value="${escapeHTML(firm.mobile || "")}" required />
+          <input type="tel" id="fMobile" placeholder="e.g., 9825012345" value="${escapeHTML(prefillItem?.mobile || "")}" required />
         </div>
 
         <div class="input-group">
           <label for="fGst">GST No</label>
-          <input type="text" id="fGst" placeholder="e.g., 24AAACW1234F1Z5" value="${escapeHTML(firm.gst || "")}" />
+          <input type="text" id="fGst" placeholder="e.g., 24AAACW1234F1Z5" value="${escapeHTML(prefillItem?.gst || "")}" />
         </div>
       </div>
 
       <div class="input-group">
         <label for="fAddress">Address</label>
-        <input type="text" id="fAddress" placeholder="Full Firm Address" value="${escapeHTML(firm.address || "")}" />
+        <input type="text" id="fAddress" placeholder="Full Firm Address" value="${escapeHTML(prefillItem?.address || "")}" />
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn-primary">Save My Firm</button>
+        <button type="submit" class="btn-primary">
+          ${isEditing ? "Update Firm" : "Save Firm"}
+        </button>
+        ${
+          isEditing
+            ? `<button type="button" id="cancelEditBtn" class="btn-secondary">Cancel</button>`
+            : ""
+        }
       </div>
     </form>
   `;
 }
 
 /**
- * Right Panel HTML generator (Table for Party/Karigar OR Firm Preview Card)
+ * Right Side (60%) List Table HTML
  */
-function buildRightPanelHtml() {
-  if (activeTab === "firm") {
-    const firm = getMyFirm();
-    return `
-      <div class="panel-card masters-right-card">
-        <div class="table-toolbar">
-          <h2 class="panel-card-title table-title-inline">Saved Firm Profile</h2>
-          <span class="type-badge">Fixed ID: ${FIXED_FIRM_ID}</span>
-        </div>
+function buildRightTableHtml() {
+  let headersHtml = "";
 
-        <div class="masters-table-scroll">
-          <div class="firm-preview-box">
-            <div class="firm-preview-top">
-              <div class="lh-brand">WEAVORA</div>
-              <span class="code-tag">${FIXED_FIRM_ID}</span>
-            </div>
-            <div class="firm-detail-grid">
-              <div class="firm-detail-item">
-                <small>Firm Name</small>
-                <strong>${escapeHTML(firm.firmName || "Abhi set nahi hai")}</strong>
-              </div>
-              <div class="firm-detail-item">
-                <small>Mobile No</small>
-                <strong>${escapeHTML(firm.mobile || "-")}</strong>
-              </div>
-              <div class="firm-detail-item">
-                <small>GST No</small>
-                <strong>${escapeHTML(firm.gst || "-")}</strong>
-              </div>
-              <div class="firm-detail-item">
-                <small>Address</small>
-                <strong>${escapeHTML(firm.address || "-")}</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  const isParty = activeTab === "party";
-  const tableHeaders = isParty
-    ? `
+  if (activeTab === "party") {
+    headersHtml = `
       <th>Name</th>
       <th>Mobile</th>
       <th>Type</th>
       <th>Agent Name</th>
       <th>Actions</th>
-    `
-    : `
+    `;
+  } else if (activeTab === "karigar") {
+    headersHtml = `
       <th>Name</th>
-      <th>Work Stage</th>
-      <th>Qty</th>
+      <th>Mobile</th>
+      <th>Address</th>
+      <th>Actions</th>
+    `;
+  } else {
+    headersHtml = `
+      <th>Firm Name</th>
+      <th>GST</th>
       <th>Mobile</th>
       <th>Actions</th>
     `;
+  }
 
   return `
     <div class="panel-card masters-right-card">
@@ -555,7 +553,7 @@ function buildRightPanelHtml() {
       <div class="masters-table-scroll">
         <table class="data-table">
           <thead>
-            <tr>${tableHeaders}</tr>
+            <tr>${headersHtml}</tr>
           </thead>
           <tbody id="mastersTableBody"></tbody>
         </table>
@@ -564,13 +562,11 @@ function buildRightPanelHtml() {
   `;
 }
 
-/**
- * Main Export: Masters Module ko #app-content me render karta hai
- */
+/* ================================
+   4. MAIN EXPORT FUNCTION
+   ================================ */
 export function renderMasters(prefillItem = null) {
   const appContent = document.getElementById("app-content");
-  const partiesTotal = getParties().length;
-  const karigarsTotal = getKarigars().length;
 
   const html = `
     <div class="masters-shell">
@@ -594,25 +590,29 @@ export function renderMasters(prefillItem = null) {
         </div>
       </div>
 
-      <!-- Always Visible Register Strip -->
+      <!-- Always Visible Register Summary -->
       <div class="register-strip">
         <div class="register-pill">
           <span>Total Parties:</span>
-          <strong id="regPartyCount">${partiesTotal}</strong>
+          <strong id="regPartyCount">${getParties().length}</strong>
         </div>
         <div class="register-pill">
           <span>Total Karigars:</span>
-          <strong id="regKarigarCount">${karigarsTotal}</strong>
+          <strong id="regKarigarCount">${getKarigars().length}</strong>
+        </div>
+        <div class="register-pill">
+          <span>Total Firms:</span>
+          <strong id="regFirmCount">${getFirms().length}</strong>
         </div>
       </div>
 
-      <!-- Fixed 40% Form / 60% List Split -->
+      <!-- Fixed 40% Left Form / 60% Right Scrollable List -->
       <div class="masters-split">
         <div class="panel-card masters-left-card">
           ${buildLeftFormHtml(prefillItem)}
         </div>
 
-        ${buildRightPanelHtml()}
+        ${buildRightTableHtml()}
       </div>
     </div>
   `;
@@ -620,7 +620,7 @@ export function renderMasters(prefillItem = null) {
   if (appContent) {
     appContent.innerHTML = html;
 
-    // 1. Tab Switching Events
+    // Tab Switch Events
     appContent.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeTab = btn.dataset.tab;
@@ -630,7 +630,7 @@ export function renderMasters(prefillItem = null) {
       });
     });
 
-    // 2. Form Submit Event
+    // Form Submit Handler
     const form = document.getElementById("masterEntryForm");
     if (form) {
       form.addEventListener("submit", (e) => {
@@ -648,7 +648,7 @@ export function renderMasters(prefillItem = null) {
 
           if (!payload.name || !payload.mobile) return;
 
-          const res = savePartyRecord(payload, editingId);
+          const res = saveParty(payload, editingId);
           if (!res.success) {
             document.getElementById("pMobile").focus();
             return;
@@ -664,15 +664,13 @@ export function renderMasters(prefillItem = null) {
         } else if (activeTab === "karigar") {
           const payload = {
             name: document.getElementById("kName").value.trim(),
-            workStage: document.getElementById("kStage").value,
-            qty: Number(document.getElementById("kQty").value || 0),
             mobile: document.getElementById("kMobile").value.trim(),
             address: document.getElementById("kAddress").value.trim()
           };
 
           if (!payload.name || !payload.mobile) return;
 
-          const res = saveKarigarRecord(payload, editingId);
+          const res = saveKarigar(payload, editingId);
           if (!res.success) {
             document.getElementById("kMobile").focus();
             return;
@@ -695,14 +693,19 @@ export function renderMasters(prefillItem = null) {
 
           if (!payload.firmName || !payload.mobile) return;
 
-          saveMyFirm(payload);
-          showToast("My Firm details saved!");
+          const res = saveFirm(payload, editingId);
+          editingId = null;
+          showToast(
+            res.mode === "updated"
+              ? "Firm updated!"
+              : `Firm saved (${res.code})`
+          );
           renderMasters();
         }
       });
     }
 
-    // 3. Cancel Edit Button
+    // Cancel Edit
     const cancelBtn = document.getElementById("cancelEditBtn");
     if (cancelBtn) {
       cancelBtn.addEventListener("click", () => {
@@ -711,7 +714,7 @@ export function renderMasters(prefillItem = null) {
       });
     }
 
-    // 4. Search Input (Party & Karigar tabs)
+    // Live Search by Name or Mobile
     const searchInput = document.getElementById("mastersSearchInput");
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
@@ -720,9 +723,7 @@ export function renderMasters(prefillItem = null) {
       });
     }
 
-    if (activeTab !== "firm") {
-      renderMasterTable();
-    }
+    renderMasterTable();
   }
 
   return html;
