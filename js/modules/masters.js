@@ -5,11 +5,12 @@ import {
   generateId
 } from "../db.js";
 
-// Multi-Firm list ke liye localStorage key
+// Suppliers & Multi-Firm list ke liye localStorage keys
+const SUPPLIERS_STORAGE_KEY = "weavora_suppliers";
 const FIRMS_STORAGE_KEY = "weavora_firms";
 
 // Module State
-let activeTab = "party"; // "party" | "karigar" | "firm"
+let activeTab = "party"; // "party" | "karigar" | "supplier" | "firm"
 let editingId = null;
 let searchQuery = "";
 
@@ -45,7 +46,7 @@ function showToast(message, isError = false) {
 }
 
 /**
- * Auto ID Generator (jaise P-001, K-001, F-001)
+ * Auto ID Generator (jaise P-001, K-001, S-001, F-001)
  */
 function generateAutoCode(list, prefix) {
   let maxNum = 0;
@@ -157,6 +158,44 @@ export function deleteKarigar(id) {
   return filtered;
 }
 
+// --- SUPPLIER FUNCTIONS ---
+export function getSuppliers() {
+  return getData(SUPPLIERS_STORAGE_KEY, []);
+}
+
+export function saveSupplier(payload, editId = null) {
+  const list = getSuppliers();
+
+  if (isDuplicateMobile(list, payload.mobile, editId)) {
+    alert("Yeh Mobile No pehle se maujood hai!");
+    return { success: false };
+  }
+
+  if (editId) {
+    const updated = list.map((item) =>
+      item.id === editId ? { ...item, ...payload } : item
+    );
+    saveData(SUPPLIERS_STORAGE_KEY, updated);
+    return { success: true, mode: "updated" };
+  }
+
+  const newSupplier = {
+    id: generateId(),
+    code: generateAutoCode(list, "S"),
+    createdAt: new Date().toISOString(),
+    ...payload
+  };
+  list.unshift(newSupplier);
+  saveData(SUPPLIERS_STORAGE_KEY, list);
+  return { success: true, mode: "created", code: newSupplier.code };
+}
+
+export function deleteSupplier(id) {
+  const filtered = getSuppliers().filter((item) => item.id !== id);
+  saveData(SUPPLIERS_STORAGE_KEY, filtered);
+  return filtered;
+}
+
 // --- MY FIRM FUNCTIONS (Multi-Firm Support) ---
 export function getFirms() {
   return getData(FIRMS_STORAGE_KEY, []);
@@ -200,10 +239,12 @@ export function deleteFirm(id) {
 function updateRegisterCounts() {
   const pEl = document.getElementById("regPartyCount");
   const kEl = document.getElementById("regKarigarCount");
+  const sEl = document.getElementById("regSupplierCount");
   const fEl = document.getElementById("regFirmCount");
 
   if (pEl) pEl.textContent = getParties().length;
   if (kEl) kEl.textContent = getKarigars().length;
+  if (sEl) sEl.textContent = getSuppliers().length;
   if (fEl) fEl.textContent = getFirms().length;
 }
 
@@ -213,6 +254,7 @@ function updateRegisterCounts() {
 function getActiveList() {
   if (activeTab === "party") return getParties();
   if (activeTab === "karigar") return getKarigars();
+  if (activeTab === "supplier") return getSuppliers();
   return getFirms();
 }
 
@@ -227,7 +269,7 @@ function renderMasterTable() {
   const list = getActiveList();
   const q = searchQuery.trim().toLowerCase();
 
-  // Naam (Party/Karigar/Firm) ya Mobile No se filter
+  // Naam ya Mobile No se filter
   const filtered = q
     ? list.filter((item) => {
         const displayName = String(item.name || item.firmName || "").toLowerCase();
@@ -239,12 +281,14 @@ function renderMasterTable() {
   const labelMap = {
     party: "Parties",
     karigar: "Karigars",
+    supplier: "Suppliers",
     firm: "Firms"
   };
   countEl.textContent = `Showing ${filtered.length} of ${list.length} ${labelMap[activeTab]}`;
 
   if (filtered.length === 0) {
-    const emptyColspan = activeTab === "party" ? 5 : 4;
+    const emptyColspan =
+      activeTab === "party" || activeTab === "supplier" ? 5 : 4;
     tbody.innerHTML = `
       <tr>
         <td colspan="${emptyColspan}" class="empty-state">
@@ -298,6 +342,28 @@ function renderMasterTable() {
       `
       )
       .join("");
+  } else if (activeTab === "supplier") {
+    tbody.innerHTML = filtered
+      .map(
+        (item) => `
+        <tr>
+          <td>
+            <div><strong>${escapeHTML(item.name)}</strong></div>
+            <small class="code-tag">${escapeHTML(item.code || "S-001")}</small>
+          </td>
+          <td>${escapeHTML(item.mobile || "-")}</td>
+          <td>${escapeHTML(item.gst || "-")}</td>
+          <td>${escapeHTML(item.address || "-")}</td>
+          <td>
+            <div class="action-btns">
+              <button type="button" class="btn-sm edit-master-btn" data-id="${item.id}">Edit</button>
+              <button type="button" class="btn-sm delete delete-master-btn" data-id="${item.id}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `
+      )
+      .join("");
   } else {
     tbody.innerHTML = filtered
       .map(
@@ -336,6 +402,7 @@ function renderMasterTable() {
     btn.addEventListener("click", () => {
       if (activeTab === "party") deleteParty(btn.dataset.id);
       else if (activeTab === "karigar") deleteKarigar(btn.dataset.id);
+      else if (activeTab === "supplier") deleteSupplier(btn.dataset.id);
       else deleteFirm(btn.dataset.id);
 
       if (editingId === btn.dataset.id) {
@@ -459,7 +526,55 @@ function buildLeftFormHtml(prefillItem) {
     `;
   }
 
-  // 3. My Firm Form (Multi-Firm)
+  if (activeTab === "supplier") {
+    const codePreview = isEditing
+      ? prefillItem.code || "S-001"
+      : generateAutoCode(getSuppliers(), "S");
+
+    return `
+      <div class="panel-card-header">
+        <h2 class="panel-card-title">${isEditing ? "Edit Supplier" : "Add New Supplier"}</h2>
+        <span class="code-tag">${escapeHTML(codePreview)}</span>
+      </div>
+
+      <form id="masterEntryForm" class="master-form">
+        <div class="input-group">
+          <label for="sName">Supplier Name *</label>
+          <input type="text" id="sName" placeholder="e.g., Kaveri Saree Mill" value="${escapeHTML(prefillItem?.name || "")}" required />
+        </div>
+
+        <div class="form-two-col">
+          <div class="input-group">
+            <label for="sMobile">Mobile No *</label>
+            <input type="tel" id="sMobile" placeholder="e.g., 9876543210" value="${escapeHTML(prefillItem?.mobile || "")}" required />
+          </div>
+
+          <div class="input-group">
+            <label for="sGst">GST No</label>
+            <input type="text" id="sGst" placeholder="e.g., 24AAACK1234F1Z2" value="${escapeHTML(prefillItem?.gst || "")}" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="sAddress">Address</label>
+          <input type="text" id="sAddress" placeholder="Mill / Market / City" value="${escapeHTML(prefillItem?.address || "")}" />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">
+            ${isEditing ? "Update Supplier" : "Save Supplier"}
+          </button>
+          ${
+            isEditing
+              ? `<button type="button" id="cancelEditBtn" class="btn-secondary">Cancel</button>`
+              : ""
+          }
+        </div>
+      </form>
+    `;
+  }
+
+  // 4. My Firm Form (Multi-Firm)
   const codePreview = isEditing
     ? prefillItem.code || "F-001"
     : generateAutoCode(getFirms(), "F");
@@ -528,6 +643,14 @@ function buildRightTableHtml() {
       <th>Address</th>
       <th>Actions</th>
     `;
+  } else if (activeTab === "supplier") {
+    headersHtml = `
+      <th>Name</th>
+      <th>Mobile</th>
+      <th>GST No</th>
+      <th>Address</th>
+      <th>Actions</th>
+    `;
   } else {
     headersHtml = `
       <th>Firm Name</th>
@@ -570,7 +693,7 @@ export function renderMasters(prefillItem = null) {
 
   const html = `
     <div class="masters-shell">
-      <!-- Top Bar + 3 Tabs -->
+      <!-- Top Bar + 4 Tabs -->
       <div class="masters-topbar">
         <div>
           <p class="workspace-kicker">MASTERS DIRECTORY</p>
@@ -584,8 +707,11 @@ export function renderMasters(prefillItem = null) {
           <button type="button" class="tab-btn ${activeTab === "karigar" ? "active" : ""}" data-tab="karigar">
             2. Karigar
           </button>
+          <button type="button" class="tab-btn ${activeTab === "supplier" ? "active" : ""}" data-tab="supplier">
+            3. Supplier
+          </button>
           <button type="button" class="tab-btn ${activeTab === "firm" ? "active" : ""}" data-tab="firm">
-            3. My Firm
+            4. My Firm
           </button>
         </div>
       </div>
@@ -599,6 +725,10 @@ export function renderMasters(prefillItem = null) {
         <div class="register-pill">
           <span>Total Karigars:</span>
           <strong id="regKarigarCount">${getKarigars().length}</strong>
+        </div>
+        <div class="register-pill">
+          <span>Total Suppliers:</span>
+          <strong id="regSupplierCount">${getSuppliers().length}</strong>
         </div>
         <div class="register-pill">
           <span>Total Firms:</span>
@@ -681,6 +811,29 @@ export function renderMasters(prefillItem = null) {
             res.mode === "updated"
               ? "Karigar updated!"
               : `Karigar saved (${res.code})`
+          );
+          renderMasters();
+        } else if (activeTab === "supplier") {
+          const payload = {
+            name: document.getElementById("sName").value.trim(),
+            mobile: document.getElementById("sMobile").value.trim(),
+            gst: document.getElementById("sGst").value.trim(),
+            address: document.getElementById("sAddress").value.trim()
+          };
+
+          if (!payload.name || !payload.mobile) return;
+
+          const res = saveSupplier(payload, editingId);
+          if (!res.success) {
+            document.getElementById("sMobile").focus();
+            return;
+          }
+
+          editingId = null;
+          showToast(
+            res.mode === "updated"
+              ? "Supplier updated!"
+              : `Supplier saved (${res.code})`
           );
           renderMasters();
         } else if (activeTab === "firm") {
