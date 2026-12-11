@@ -3,6 +3,8 @@
 export const STORAGE_KEYS = {
   PARTIES: "weavora_parties",
   KARIGERS: "weavora_karigers",
+  SUPPLIERS: "weavora_suppliers",
+  FIRMS: "weavora_firms",
   STOCK_IN: "stock_in_list",
   JOB_WORK: "job_work_list",
   ORDERS: "orders_list",
@@ -61,6 +63,17 @@ export function deleteRecord(key, id) {
   const filtered = list.filter((item) => item.id !== id);
   saveData(key, filtered);
   return filtered;
+}
+
+/* ================================
+   MASTER FETCH HELPERS (Stock IN ke liye)
+   ================================ */
+export function getKarigarsList() {
+  return getData(STORAGE_KEYS.KARIGERS, []);
+}
+
+export function getSuppliersList() {
+  return getData(STORAGE_KEYS.SUPPLIERS, []);
 }
 
 /* ================================
@@ -123,7 +136,6 @@ export function saveStockIn(data) {
     lotNo
   });
 
-  // Direct IN stock seedha Finished Stock me add hota hai
   if (data.sourceType === "Direct IN" || data.sourceType === "Direct Bulk") {
     addFinishedStock(data.qty);
   }
