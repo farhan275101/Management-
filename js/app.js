@@ -1,6 +1,11 @@
 import { renderDashboard } from "./modules/dashboard.js";
 import { renderMasters } from "./modules/masters.js";
 import { renderStockIn } from "./modules/stock.js";
+import { renderJobWork } from "./modules/jobwork.js";
+import { renderOrders } from "./modules/orders.js";
+import { renderBarcoding } from "./modules/barcode.js";
+import { renderChallan } from "./modules/challan.js";
+import { renderReports } from "./modules/reports.js";
 
 // DOM Elements
 const loginScreen = document.getElementById("loginScreen");
@@ -17,7 +22,6 @@ const menuToggleBtn = document.getElementById("menuToggleBtn");
 const dashSidebar = document.getElementById("dashSidebar");
 const sidebarOverlay = document.getElementById("sidebarOverlay");
 const navItems = document.querySelectorAll(".nav-item");
-const appContent = document.getElementById("app-content");
 
 // 1. Password Show / Hide Toggle
 toggleBtn.addEventListener("click", function () {
@@ -65,34 +69,39 @@ logoutBtn.addEventListener("click", function () {
   closeMobileSidebar();
 });
 
-// 4. Placeholder View (Baaki upcoming modules ke liye)
-function renderComingSoon(moduleName) {
-  appContent.innerHTML = `
-    <div class="workspace-card">
-      <p class="workspace-kicker">${moduleName.toUpperCase()} MODULE</p>
-      <h1 class="workspace-title">${moduleName}</h1>
-      <p class="workspace-desc">
-        Yeh <strong>${moduleName}</strong> module ka workspace hai. Iska alag JS
-        module file aage add karke yahin load kiya jayega.
-      </p>
-    </div>
-  `;
-}
-
-// 5. Module Router / Sidebar Navigation Logic
+// 4. Module Router / Sidebar Navigation Logic
 function loadModule(moduleName) {
   navItems.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.module === moduleName);
   });
 
-  if (moduleName === "Dashboard") {
-    renderDashboard(loadModule);
-  } else if (moduleName === "Masters") {
-    renderMasters();
-  } else if (moduleName === "Stock IN") {
-    renderStockIn();
-  } else {
-    renderComingSoon(moduleName);
+  switch (moduleName) {
+    case "Dashboard":
+      renderDashboard(loadModule);
+      break;
+    case "Masters":
+      renderMasters();
+      break;
+    case "Stock IN":
+      renderStockIn();
+      break;
+    case "Job Work":
+      renderJobWork();
+      break;
+    case "Orders":
+      renderOrders();
+      break;
+    case "Barcoding":
+      renderBarcoding();
+      break;
+    case "Challan":
+      renderChallan();
+      break;
+    case "Reports":
+      renderReports();
+      break;
+    default:
+      renderDashboard(loadModule);
   }
 
   closeMobileSidebar();
@@ -104,7 +113,7 @@ navItems.forEach((btn) => {
   });
 });
 
-// 6. Mobile Sidebar Drawer Logic
+// 5. Mobile Sidebar Drawer Logic
 function closeMobileSidebar() {
   dashSidebar.classList.remove("open");
   sidebarOverlay.classList.remove("show");
