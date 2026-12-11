@@ -11,9 +11,6 @@ export const STORAGE_KEYS = {
   FINISHED_STOCK: "weavora_finished_stock"
 };
 
-/**
- * LocalStorage se data read karne ke liye
- */
 export function getData(key, fallback = []) {
   try {
     const raw = localStorage.getItem(key);
@@ -24,9 +21,6 @@ export function getData(key, fallback = []) {
   }
 }
 
-/**
- * LocalStorage me data save karne ke liye
- */
 export function saveData(key, data) {
   try {
     localStorage.setItem(key, JSON.stringify(data));
@@ -37,16 +31,10 @@ export function saveData(key, data) {
   }
 }
 
-/**
- * Unique ID generate karne ke liye
- */
 export function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-/**
- * Naya record add karne ke liye
- */
 export function addRecord(key, record) {
   const list = getData(key, []);
   const newItem = {
@@ -59,9 +47,6 @@ export function addRecord(key, record) {
   return list;
 }
 
-/**
- * Existing record update karne ke liye
- */
 export function updateRecord(key, id, updatedFields) {
   const list = getData(key, []);
   const updatedList = list.map((item) =>
@@ -71,9 +56,6 @@ export function updateRecord(key, id, updatedFields) {
   return updatedList;
 }
 
-/**
- * Record delete karne ke liye
- */
 export function deleteRecord(key, id) {
   const list = getData(key, []);
   const filtered = list.filter((item) => item.id !== id);
@@ -113,19 +95,82 @@ export function deductFinishedStock(qty) {
 }
 
 /* ================================
-   STOCK IN
+   STOCK IN (LOT-001 Auto-Generate)
    ================================ */
 export function getStockInList() {
   return getData(STORAGE_KEYS.STOCK_IN, []);
 }
 
+export function generateNextLotNo() {
+  const list = getStockInList();
+  let maxNum = 0;
+
+  list.forEach((item) => {
+    const match = String(item.lotNo || "").match(/LOT-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+
+  return `LOT-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
 export function saveStockIn(data) {
-  const list = addRecord(STORAGE_KEYS.STOCK_IN, data);
-  // Direct Bulk stock seedha Finished Stock me add hota hai
-  if (data.sourceType === "Direct Bulk") {
+  const lotNo = generateNextLotNo();
+  const list = addRecord(STORAGE_KEYS.STOCK_IN, {
+    ...data,
+    lotNo
+  });
+
+  // Direct IN stock seedha Finished Stock me add hota hai
+  if (data.sourceType === "Direct IN" || data.sourceType === "Direct Bulk") {
     addFinishedStock(data.qty);
   }
-  return list;
+
+  return { list, lotNo, nextLotNo: generateNextLotNo() };
+}
+
+export function updateStockIn(id, updatedFields) {
+  const list = getStockInList();
+  const existing = list.find((i) => i.id === id);
+  if (!existing) return list;
+
+  const isOldDirect =
+    existing.sourceType === "Direct IN" || existing.sourceType === "Direct Bulk";
+  const isNewDirect =
+    updatedFields.sourceType === "Direct IN" ||
+    updatedFields.sourceType === "Direct Bulk";
+
+  const oldDirectQty = isOldDirect ? Number(existing.qty || 0) : 0;
+  const newDirectQty = isNewDirect ? Number(updatedFields.qty || 0) : 0;
+  const diff = newDirectQty - oldDirectQty;
+
+  if (diff > 0) {
+    addFinishedStock(diff);
+  } else if (diff < 0) {
+    const current = getFinishedStock();
+    saveData(STORAGE_KEYS.FINISHED_STOCK, Math.max(0, current + diff));
+  }
+
+  return updateRecord(STORAGE_KEYS.STOCK_IN, id, updatedFields);
+}
+
+export function deleteStockIn(id) {
+  const list = getStockInList();
+  const existing = list.find((i) => i.id === id);
+  if (
+    existing &&
+    (existing.sourceType === "Direct IN" ||
+      existing.sourceType === "Direct Bulk")
+  ) {
+    const current = getFinishedStock();
+    saveData(
+      STORAGE_KEYS.FINISHED_STOCK,
+      Math.max(0, current - Number(existing.qty || 0))
+    );
+  }
+  return deleteRecord(STORAGE_KEYS.STOCK_IN, id);
 }
 
 /* ================================
@@ -160,7 +205,6 @@ export function completeJobWorkIn(id, receivedQty, wastage) {
     completedAt: new Date().toISOString()
   });
 
-  // Job Work complete hone par Received Qty Finished Stock me add hoti hai
   addFinishedStock(recQty);
   return updated;
 }
@@ -264,7 +308,6 @@ export function createChallan({ orderRecordId, qty, date }) {
     };
   }
 
-  // 1. Finished Stock check & minus
   const stockResult = deductFinishedStock(dispatchQty);
   if (!stockResult.success) {
     return {
@@ -273,7 +316,6 @@ export function createChallan({ orderRecordId, qty, date }) {
     };
   }
 
-  // 2. Order ka Dispatched & Balance Qty update
   const newDispatched = Number(order.dispatchedQty || 0) + dispatchQty;
   const newBalance = Math.max(0, Number(order.qty) - newDispatched);
 
@@ -282,7 +324,6 @@ export function createChallan({ orderRecordId, qty, date }) {
     balanceQty: newBalance
   });
 
-  // 3. Challan record save
   const challanData = {
     challanNo: generateNextChallanNo(),
     date,
