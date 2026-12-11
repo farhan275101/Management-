@@ -1750,3 +1750,108 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* ================================
+   UPGRADED STOCK IN (35% / 65% Tally Layout)
+   ================================ */
+.stock-split-35-65 {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.full-width-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+
+/* Smart Search Autocomplete Dropdown */
+.smart-search-wrap {
+  position: relative;
+}
+
+.smart-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  margin-top: 4px;
+  background-color: var(--white);
+  border: 1px solid var(--maroon);
+  border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(36, 27, 30, 0.14);
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.smart-dropdown.show {
+  display: block;
+}
+
+.smart-option {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.smart-option:last-child {
+  border-bottom: none;
+}
+
+.smart-option:hover {
+  background-color: var(--cream-bg);
+  color: var(--maroon);
+}
+
+.smart-option small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.smart-empty {
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Active Karigar Filter Chip */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--maroon);
+  background-color: var(--sand-bg);
+  border: 1px solid var(--border-strong);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.filter-chip button {
+  background: none;
+  border: none;
+  color: var(--maroon);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .stock-split-35-65 {
+    grid-template-columns: 1fr;
+  }
+}
