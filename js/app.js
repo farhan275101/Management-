@@ -1,6 +1,7 @@
 import { renderDashboard } from "./modules/dashboard.js";
 import { renderMasters } from "./modules/masters.js";
 import { renderStockIn } from "./modules/stock.js";
+import { renderStockRegister } from "./modules/stockRegister.js";
 import { renderJobWork } from "./modules/jobwork.js";
 import { renderOrders } from "./modules/orders.js";
 import { renderBarcoding } from "./modules/barcode.js";
@@ -84,6 +85,9 @@ function loadModule(moduleName) {
       break;
     case "Stock IN":
       renderStockIn();
+      break;
+    case "Stock Register":
+      renderStockRegister();
       break;
     case "Job Work":
       renderJobWork();
