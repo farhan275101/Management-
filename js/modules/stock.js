@@ -73,9 +73,11 @@ function findExactMasterMatch(enteredName) {
   const clean = String(enteredName || "").trim().toLowerCase();
   if (!clean) return null;
   const masterList = getActiveMasterList();
-  return masterList.find(
-    (item) => String(item.name || "").trim().toLowerCase() === clean
-  ) || null;
+  return (
+    masterList.find(
+      (item) => String(item.name || "").trim().toLowerCase() === clean
+    ) || null
+  );
 }
 
 /* ================================
@@ -156,14 +158,7 @@ function renderStockTable() {
           </small>
         </td>
         <td><strong>${escapeHTML(item.design || "-")}</strong></td>
-        <td>
-          <strong>${escapeHTML(item.qty)} Pcs</strong>
-          ${
-            item.rate
-              ? `<small style="color:var(--muted);display:block;">&#8377; ${escapeHTML(item.rate)}/pc</small>`
-              : ""
-          }
-        </td>
+        <td><strong>${escapeHTML(item.qty)} Pcs</strong></td>
         <td>
           <div class="action-btns">
             <button type="button" class="btn-sm edit-stock-btn" data-id="${item.id}">Edit</button>
@@ -230,7 +225,6 @@ function setupTallySmartSearch() {
     hideDropdown();
     renderStockTable();
 
-    // Agle input (Qty) par focus le jao
     const qtyEl = document.getElementById("stQty");
     if (qtyEl) qtyEl.focus();
   };
@@ -273,7 +267,7 @@ function setupTallySmartSearch() {
       return;
     }
 
-    highlightedIndex = 0; // Pehla match default highlight rahega
+    highlightedIndex = 0;
     dropdown.innerHTML = currentMatches
       .map(
         (item, index) => `
@@ -291,7 +285,6 @@ function setupTallySmartSearch() {
 
     dropdown.classList.add("show");
 
-    // Mouse mousedown se select (blur hone se pehle fire hoga)
     dropdown.querySelectorAll(".smart-option").forEach((btn) => {
       btn.addEventListener("mousedown", (e) => {
         e.preventDefault();
@@ -301,7 +294,6 @@ function setupTallySmartSearch() {
     });
   };
 
-  // Input type karte hi dropdown + right table filter
   input.addEventListener("input", () => {
     const val = input.value;
     liveSourceFilter = val.trim();
@@ -309,7 +301,6 @@ function setupTallySmartSearch() {
     showMatches(val);
   });
 
-  // Keyboard Navigation: ArrowUp, ArrowDown, Enter, Escape
   input.addEventListener("keydown", (e) => {
     const isOpen = dropdown.classList.contains("show");
     if (!isOpen || currentMatches.length === 0) return;
@@ -325,7 +316,7 @@ function setupTallySmartSearch() {
       updateHighlight();
     } else if (e.key === "Enter") {
       if (highlightedIndex >= 0 && currentMatches[highlightedIndex]) {
-        e.preventDefault(); // Form turant submit na ho, sirf select ho
+        e.preventDefault();
         selectMatch(currentMatches[highlightedIndex]);
       }
     } else if (e.key === "Escape") {
@@ -333,7 +324,6 @@ function setupTallySmartSearch() {
     }
   });
 
-  // Input se bahar click ya blur par dropdown band ho
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".smart-search-wrap")) {
       hideDropdown();
@@ -446,18 +436,6 @@ export function renderStockIn(prefillItem = null) {
             </div>
 
             <div class="input-group">
-              <label for="stRate">Rate (&#8377; Optional)</label>
-              <input
-                type="number"
-                id="stRate"
-                min="0"
-                step="0.01"
-                placeholder="e.g., 450"
-                value="${escapeHTML(prefillItem?.rate || "")}"
-              />
-            </div>
-
-            <div class="input-group">
               <label for="stDate">Date *</label>
               <input
                 type="date"
@@ -549,8 +527,6 @@ export function renderStockIn(prefillItem = null) {
       const sourceName = matchedMaster.name;
       const design = document.getElementById("stDesign").value.trim();
       const qty = Number(document.getElementById("stQty").value);
-      const rateVal = document.getElementById("stRate").value.trim();
-      const rate = rateVal ? Number(rateVal) : "";
       const date = document.getElementById("stDate").value;
       const sourceType = isKarigarTab ? "Karigar IN" : "Direct IN";
 
@@ -562,7 +538,6 @@ export function renderStockIn(prefillItem = null) {
           sourceName,
           design,
           qty,
-          rate,
           date
         });
         editingId = null;
@@ -577,11 +552,9 @@ export function renderStockIn(prefillItem = null) {
         sourceName,
         design,
         qty,
-        rate,
         date
       });
 
-      // Form clear, next Lot No, aur right list refresh
       liveSourceFilter = "";
       form.reset();
       document.getElementById("stDate").value = getTodayDate();
