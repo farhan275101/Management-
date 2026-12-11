@@ -1601,3 +1601,152 @@ body {
     justify-content: center;
   }
 }
+/* ================================
+   FINAL MASTERS LAYOUT (40% / 60% & No Page Scroll)
+   ================================ */
+.masters-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.masters-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.register-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.register-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background-color: var(--white);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--maroon);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.register-pill strong {
+  color: var(--maroon);
+  font-size: 0.92rem;
+}
+
+/* 40% Left Form / 60% Right List */
+.masters-split {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.panel-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-card-header .panel-card-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.form-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.code-tag {
+  display: inline-block;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--maroon);
+  background-color: var(--sand-bg);
+  border: 1px solid var(--border-strong);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+/* Sirf Right List Scroll Ho, Pura Page Nahi */
+.masters-table-scroll {
+  max-height: calc(100vh - 250px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.masters-table-scroll .data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* My Firm Preview Card */
+.firm-preview-box {
+  background-color: var(--cream-bg);
+  border-top: 4px solid var(--maroon);
+  padding: 22px;
+}
+
+.firm-preview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.firm-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.firm-detail-item small {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.firm-detail-item strong {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .masters-split {
+    grid-template-columns: 1fr;
+  }
+
+  .masters-table-scroll {
+    max-height: 420px;
+  }
+}
+
+@media (max-width: 560px) {
+  .form-two-col,
+  .firm-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
