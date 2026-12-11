@@ -1,5 +1,6 @@
 import { renderDashboard } from "./modules/dashboard.js";
 import { renderMasters } from "./modules/masters.js";
+import { renderStockIn } from "./modules/stock.js";
 
 // DOM Elements
 const loginScreen = document.getElementById("loginScreen");
@@ -29,7 +30,6 @@ toggleBtn.addEventListener("click", function () {
   );
 });
 
-// Input type karte hi error clear ho
 [usernameInput, passwordInput].forEach((input) => {
   input.addEventListener("input", () => {
     errorAlert.classList.remove("show");
@@ -89,6 +89,8 @@ function loadModule(moduleName) {
     renderDashboard(loadModule);
   } else if (moduleName === "Masters") {
     renderMasters();
+  } else if (moduleName === "Stock IN") {
+    renderStockIn();
   } else {
     renderComingSoon(moduleName);
   }
