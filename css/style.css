@@ -2368,3 +2368,115 @@ tr.jw-row.active .jw-maroon-num {
     display: none;
   }
 }
+/* ================================
+   GLOBAL TALLY MODE & GATEWAY OF WEAVORA
+   ================================ */
+.tally-gateway-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tally-company-card {
+  background-color: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(36, 27, 30, 0.04);
+}
+
+.tally-company-head {
+  background: linear-gradient(90deg, var(--maroon-dark) 0%, var(--maroon) 100%);
+  color: #fffaf6;
+  padding: 16px 20px;
+}
+
+.tally-company-head small {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 245, 240, 0.72);
+  margin-bottom: 4px;
+}
+
+.tally-company-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+.tally-stat-list {
+  padding: 8px 18px 14px;
+}
+
+.tally-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.tally-stat-row:last-child {
+  border-bottom: none;
+}
+
+.tally-stat-row span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tally-stat-row strong {
+  color: var(--maroon);
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally-kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--maroon);
+  background-color: var(--sand-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+
+.jw-menu-item.active .tally-kbd {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+
+.tally-footer-bar {
+  margin-top: 14px;
+  padding: 9px 14px;
+  background-color: var(--sand-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.tally-footer-bar strong {
+  color: var(--maroon);
+}
+
+@media (max-width: 900px) {
+  .tally-gateway-grid {
+    grid-template-columns: 1fr;
+  }
+}
