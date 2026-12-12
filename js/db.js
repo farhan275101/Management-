@@ -108,6 +108,14 @@ export function setFinishedStock(qty) {
   saveData(STORAGE_KEYS.FINISHED_STOCK, Math.max(0, Number(qty) || 0));
 }
 
+export function addFinishedStock(qty) {
+  reconcileStock();
+}
+
+export function adjustFinishedStock(delta) {
+  reconcileStock();
+}
+
 /* ================================
    MASTER FETCH HELPERS
    ================================ */
@@ -166,10 +174,110 @@ export function updateStockIn(id, updatedFields) {
 }
 
 /* ================================
-   JOB WORK
+   JOB WORK & STAGES
    ================================ */
+export function getJobWorkGroups() {
+  const defaultGroups = [
+    { key: "cutting", label: "Cutting & Folding", outstation: false },
+    { key: "embroidery", label: "Embroidery / Machine", outstation: false },
+    { key: "handwork", label: "Handwork / Stone / Khatli", outstation: false },
+    { key: "stitching", label: "Stitching / Tailoring", outstation: false },
+    { key: "finishing", label: "Finishing & Pressing", outstation: false }
+  ];
+  return getData(STORAGE_KEYS.JW_GROUPS, defaultGroups);
+}
+
+export function saveJobWorkGroup(group) {
+  const groups = getJobWorkGroups();
+  const slug = group.label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const existingIdx = groups.findIndex((g) => g.key === slug);
+
+  if (existingIdx >= 0) {
+    groups[existingIdx] = { ...groups[existingIdx], ...group, key: slug };
+  } else {
+    groups.push({ ...group, key: slug });
+  }
+
+  saveData(STORAGE_KEYS.JW_GROUPS, groups);
+  return groups;
+}
+
+export function deleteJobWorkGroup(key) {
+  const groups = getJobWorkGroups().filter((g) => g.key !== key);
+  saveData(STORAGE_KEYS.JW_GROUPS, groups);
+  return groups;
+}
+
+export function getJwWorkersList() {
+  return getData(STORAGE_KEYS.JW_WORKERS, []);
+}
+
+export function generateNextJwWorkerCode() {
+  const workers = getJwWorkersList();
+  let maxNum = 0;
+  workers.forEach((w) => {
+    const match = String(w.code || "").match(/W-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `W-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
+export function saveJwWorker(data, id = null) {
+  const workers = getJwWorkersList();
+  const dup = workers.find(
+    (w) =>
+      w.id !== id &&
+      String(w.mobile || "").trim() === String(data.mobile || "").trim() &&
+      data.mobile
+  );
+
+  if (dup) {
+    return {
+      success: false,
+      message: `Mobile number ${data.mobile} already exists (${dup.name})!`
+    };
+  }
+
+  if (id) {
+    updateRecord(STORAGE_KEYS.JW_WORKERS, id, data);
+    return { success: true, mode: "updated" };
+  } else {
+    const code = generateNextJwWorkerCode();
+    addRecord(STORAGE_KEYS.JW_WORKERS, { ...data, code });
+    return { success: true, mode: "created", code };
+  }
+}
+
+export function deleteJwWorker(id) {
+  deleteRecord(STORAGE_KEYS.JW_WORKERS, id);
+}
+
 export function getJobWorkList() {
   return getData(STORAGE_KEYS.JOB_WORK, []);
+}
+
+export function generateNextJwChallanNo() {
+  const list = getJobWorkList();
+  let maxNum = 100;
+  list.forEach((item) => {
+    const match = String(item.jwNo || "").match(/JWC-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `JWC-${maxNum + 1}`;
+}
+
+export function saveJobWorkVoucher(voucher) {
+  addRecord(STORAGE_KEYS.JOB_WORK, {
+    ...voucher,
+    timestamp: Date.now()
+  });
+  reconcileStock();
 }
 
 export function getFinalOutList() {
@@ -187,6 +295,59 @@ export function saveFinalOutVoucher(entry) {
 export function deleteFinalOutVoucher(id) {
   deleteRecord(STORAGE_KEYS.JW_FINAL_OUT, id);
   reconcileStock();
+}
+
+export function getJwBillsList() {
+  return getData(STORAGE_KEYS.JW_BILLS, []);
+}
+
+export function saveJwBill(billData) {
+  const bill = addRecord(STORAGE_KEYS.JW_BILLS, {
+    ...billData,
+    timestamp: Date.now()
+  });
+  if (billData.paidAmt > 0) {
+    saveJwPayment({
+      billId: bill[0].id,
+      date: billData.date,
+      amount: billData.paidAmt,
+      mode: "Cash",
+      note: "Initial Down Payment"
+    });
+  }
+  return bill;
+}
+
+export function getJwPaymentsList() {
+  return getData(STORAGE_KEYS.JW_PAYMENTS, []);
+}
+
+export function saveJwPayment(payData) {
+  addRecord(STORAGE_KEYS.JW_PAYMENTS, {
+    ...payData,
+    timestamp: Date.now()
+  });
+  // Update Paid Amount in Bill
+  const bills = getJwBillsList();
+  const bill = bills.find((b) => b.id === payData.billId);
+  if (bill) {
+    const newPaid = Number(bill.paidAmt || 0) + Number(payData.amount || 0);
+    updateRecord(STORAGE_KEYS.JW_BILLS, bill.id, { paidAmt: newPaid });
+  }
+}
+
+export function deleteJwPayment(payId, billId) {
+  const pays = getJwPaymentsList();
+  const pay = pays.find((p) => p.id === payId);
+  if (pay) {
+    deleteRecord(STORAGE_KEYS.JW_PAYMENTS, payId);
+    const bills = getJwBillsList();
+    const bill = bills.find((b) => b.id === billId);
+    if (bill) {
+      const newPaid = Math.max(0, Number(bill.paidAmt || 0) - Number(pay.amount || 0));
+      updateRecord(STORAGE_KEYS.JW_BILLS, bill.id, { paidAmt: newPaid });
+    }
+  }
 }
 
 /* ================================
