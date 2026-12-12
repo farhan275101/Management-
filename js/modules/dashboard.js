@@ -2,6 +2,7 @@ import {
   STORAGE_KEYS,
   getData,
   getFinishedStock,
+  getStockInList,
   getOrdersList,
   getChallansList,
   getJwWorkersList,
@@ -17,12 +18,52 @@ import {
 
 let gatewayMenuIdx = 0;
 
+function getRecentActivityList() {
+  const events = [];
+
+  getStockInList()
+    .slice(0, 3)
+    .forEach((s) => {
+      events.push({
+        ts: s.createdAt || s.date || "",
+        label: `Stock IN (${s.lotNo})`,
+        meta: `${s.sourceName} • ${s.qty} Pcs`
+      });
+    });
+
+  getOrdersList()
+    .slice(0, 3)
+    .forEach((o) => {
+      events.push({
+        ts: o.createdAt || "",
+        label: `Order (${o.orderId})`,
+        meta: `${o.partyName} • ${o.qty} Pcs`
+      });
+    });
+
+  getChallansList()
+    .slice(0, 3)
+    .forEach((c) => {
+      events.push({
+        ts: c.createdAt || c.date || "",
+        label: `Challan (${c.challanNo})`,
+        meta: `${c.partyName} • ${c.qty} Pcs`
+      });
+    });
+
+  return events
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
+    .slice(0, 3);
+}
+
 /**
- * Tally-style Gateway of WEAVORA render karta hai
+ * Pure Tally-style Gateway of WEAVORA render karta hai
  */
 export function renderDashboard(onNavigate) {
   const appContent = document.getElementById("app-content");
   if (!appContent) return "";
+
+  gatewayMenuIdx = 0;
 
   const parties = getData(STORAGE_KEYS.PARTIES, []);
   const karigars = getData(STORAGE_KEYS.KARIGERS, []);
@@ -44,13 +85,15 @@ export function renderDashboard(onNavigate) {
     .filter((c) => c.date === todayIso)
     .reduce((s, c) => s + Number(c.qty || 0), 0);
 
+  const recentList = getRecentActivityList();
+
   const menuItems = [
     {
       sec: "Masters & Inward",
       key: "m",
       module: "Masters",
       label: `<span class="jw-menu-key">M</span>asters (Party / Karigar / Supplier / Firm)`,
-      val: `${parties.length}P • ${karigars.length}K`
+      val: `${parties.length} Parties • ${karigars.length} Karigars`
     },
     {
       key: "s",
@@ -99,10 +142,6 @@ export function renderDashboard(onNavigate) {
     }
   ];
 
-  if (gatewayMenuIdx >= menuItems.length || gatewayMenuIdx < 0) {
-    gatewayMenuIdx = 0;
-  }
-
   const menuRowsHtml = menuItems
     .map((it, i) => {
       const secHtml = it.sec
@@ -124,25 +163,31 @@ export function renderDashboard(onNavigate) {
     })
     .join("");
 
-  const html = `
-    <div id="dashGatewayRoot" class="jw-hub">
-      <div class="jw-topbar">
-        <div class="jw-topbar-left">
-          <h2 class="jw-topbar-title">Welcome to WEAVORA Gateway</h2>
-          <span class="jw-topbar-pill">Date: ${esc(fmtDate(todayIso))}</span>
+  const recentHtml = recentList.length
+    ? recentList
+        .map(
+          (r) => `
+        <div class="tally-recent-item">
+          <strong>${esc(r.label)}</strong>
+          <span>${esc(r.meta)}</span>
         </div>
-        <div class="jw-topbar-actions">
-          <span class="jw-hint">[↑ ↓] Select · [Enter] Open · [M/S/K/J/B/O/C/R]</span>
-        </div>
-      </div>
+      `
+        )
+        .join("")
+    : `<div class="tally-recent-item" style="color:var(--muted);">Abhi koi recent transaction nahi hai — Stock IN ya Masters se shuru karein.</div>`;
 
-      <div class="jw-body-pad">
-        <div class="tally-gateway-grid">
-          <!-- Left Side: Company & Live Business Snapshot -->
-          <div class="tally-company-card">
-            <div class="tally-company-head">
-              <small>Active Business Workspace</small>
-              <h2>${esc(firmName)}</h2>
+  const html = `
+    <div id="dashGatewayRoot">
+      <div class="tally-gateway-grid">
+        <!-- Left Side: Company Info, Live Metrics & Recent Activity -->
+        <div class="tally-company-card">
+          <div>
+            <div class="tally-company-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+              <div>
+                <small>Active Business Workspace</small>
+                <h2>${esc(firmName)}</h2>
+              </div>
+              <span class="jw-topbar-pill">Date: ${esc(fmtDate(todayIso))}</span>
             </div>
 
             <div class="tally-stat-list">
@@ -177,24 +222,29 @@ export function renderDashboard(onNavigate) {
             </div>
           </div>
 
-          <!-- Right Side: Gateway of WEAVORA Menu -->
-          <div class="jw-menu-shell" style="margin:0;max-width:100%;">
-            <div class="jw-menu-head">
-              <span>Gateway of WEAVORA</span>
-              <span class="tally-kbd">Tally Mode</span>
-            </div>
-            ${menuRowsHtml}
-            <div class="jw-menu-footer">
-              <span><span class="tally-kbd">&uarr; &darr;</span> + <span class="tally-kbd">Enter</span> Open</span>
-              <span>Shortcut Keys: M, S, K, J, B, O, C, R</span>
-            </div>
+          <div class="tally-recent-box">
+            <div class="tally-recent-title">Recent Activity</div>
+            ${recentHtml}
           </div>
         </div>
 
-        <div class="tally-footer-bar">
-          <span><strong>Tip:</strong> Kisi bhi module se wapas aane ke liye <span class="tally-kbd">Esc</span> ya <span class="tally-kbd">F1</span> dabayein.</span>
-          <span>Clarity in every detail. Control in every step.</span>
+        <!-- Right Side: Gateway of WEAVORA Menu -->
+        <div class="jw-menu-shell" style="margin:0;max-width:100%;">
+          <div class="jw-menu-head">
+            <span>Gateway of WEAVORA</span>
+            <span class="tally-kbd">Tally Mode</span>
+          </div>
+          ${menuRowsHtml}
+          <div class="jw-menu-footer">
+            <span><span class="tally-kbd">&uarr; &darr;</span> + <span class="tally-kbd">Enter</span> Open</span>
+            <span>Press Key: M, S, K, J, B, O, C, R</span>
+          </div>
         </div>
+      </div>
+
+      <div class="tally-footer-bar" style="max-width:1220px;margin:16px auto 0;">
+        <span><strong>Shortcuts:</strong> Kisi bhi screen par <span class="tally-kbd">Esc</span> ya <span class="tally-kbd">F1</span> dabakar wapas Gateway par aayein.</span>
+        <span>Clarity in every detail. Control in every step.</span>
       </div>
     </div>
   `;
