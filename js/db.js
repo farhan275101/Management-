@@ -7,6 +7,11 @@ export const STORAGE_KEYS = {
   FIRMS: "weavora_firms",
   STOCK_IN: "stock_in_list",
   JOB_WORK: "job_work_list",
+  JW_GROUPS: "weavora_jw_groups",
+  JW_WORKER_META: "weavora_jw_worker_meta",
+  JW_FINAL_OUT: "weavora_jw_final_out",
+  JW_BILLS: "weavora_jw_bills",
+  JW_PAYMENTS: "weavora_jw_payments",
   ORDERS: "orders_list",
   BARCODES: "barcodes_list",
   CHALLANS: "challans_list",
@@ -66,7 +71,7 @@ export function deleteRecord(key, id) {
 }
 
 /* ================================
-   MASTER FETCH HELPERS (Stock IN ke liye)
+   MASTER FETCH HELPERS
    ================================ */
 export function getKarigarsList() {
   return getData(STORAGE_KEYS.KARIGERS, []);
@@ -74,6 +79,10 @@ export function getKarigarsList() {
 
 export function getSuppliersList() {
   return getData(STORAGE_KEYS.SUPPLIERS, []);
+}
+
+export function getFirmsList() {
+  return getData(STORAGE_KEYS.FIRMS, []);
 }
 
 /* ================================
@@ -92,6 +101,13 @@ export function getFinishedStock() {
 export function addFinishedStock(qty) {
   const current = getFinishedStock();
   const updated = current + Math.max(0, Number(qty) || 0);
+  saveData(STORAGE_KEYS.FINISHED_STOCK, updated);
+  return updated;
+}
+
+export function adjustFinishedStock(delta) {
+  const current = getFinishedStock();
+  const updated = Math.max(0, current + (Number(delta) || 0));
   saveData(STORAGE_KEYS.FINISHED_STOCK, updated);
   return updated;
 }
@@ -158,11 +174,8 @@ export function updateStockIn(id, updatedFields) {
   const newDirectQty = isNewDirect ? Number(updatedFields.qty || 0) : 0;
   const diff = newDirectQty - oldDirectQty;
 
-  if (diff > 0) {
-    addFinishedStock(diff);
-  } else if (diff < 0) {
-    const current = getFinishedStock();
-    saveData(STORAGE_KEYS.FINISHED_STOCK, Math.max(0, current + diff));
+  if (diff !== 0) {
+    adjustFinishedStock(diff);
   }
 
   return updateRecord(STORAGE_KEYS.STOCK_IN, id, updatedFields);
@@ -176,49 +189,150 @@ export function deleteStockIn(id) {
     (existing.sourceType === "Direct IN" ||
       existing.sourceType === "Direct Bulk")
   ) {
-    const current = getFinishedStock();
-    saveData(
-      STORAGE_KEYS.FINISHED_STOCK,
-      Math.max(0, current - Number(existing.qty || 0))
-    );
+    adjustFinishedStock(-Number(existing.qty || 0));
   }
   return deleteRecord(STORAGE_KEYS.STOCK_IN, id);
 }
 
 /* ================================
-   JOB WORK (OUT & IN)
+   JOB WORK TRAIL (GROUPS, VOUCHERS, FINAL OUT, BILLS)
    ================================ */
+export const DEFAULT_JW_GROUPS = [
+  { key: "cutting", label: "Cutting", outstation: false },
+  { key: "embroidery", label: "Embroidery", outstation: false },
+  { key: "stone", label: "Stone / Diamond", outstation: true },
+  { key: "calender", label: "Calender", outstation: false },
+  { key: "jhalar", label: "Jhalar", outstation: false },
+  { key: "finishing", label: "Finishing & Packing", outstation: false }
+];
+
+export function getJobWorkGroups() {
+  const saved = getData(STORAGE_KEYS.JW_GROUPS, null);
+  if (Array.isArray(saved) && saved.length > 0) return saved;
+  saveData(STORAGE_KEYS.JW_GROUPS, DEFAULT_JW_GROUPS);
+  return DEFAULT_JW_GROUPS;
+}
+
+export function saveJobWorkGroup(groupObj) {
+  const list = getJobWorkGroups();
+  const key = String(groupObj.key || groupObj.label || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_");
+  if (!key) return list;
+
+  const exists = list.some((g) => g.key === key);
+  const updated = exists
+    ? list.map((g) => (g.key === key ? { ...g, ...groupObj, key } : g))
+    : [...list, { key, label: groupObj.label.trim(), outstation: Boolean(groupObj.outstation) }];
+  saveData(STORAGE_KEYS.JW_GROUPS, updated);
+  return updated;
+}
+
+export function getWorkerMetaMap() {
+  return getData(STORAGE_KEYS.JW_WORKER_META, {});
+}
+
+export function setWorkerGroup(workerId, groupKey) {
+  const map = getWorkerMetaMap();
+  map[workerId] = { ...(map[workerId] || {}), group: groupKey };
+  saveData(STORAGE_KEYS.JW_WORKER_META, map);
+  return map;
+}
+
 export function getJobWorkList() {
   return getData(STORAGE_KEYS.JOB_WORK, []);
 }
 
-export function saveJobWorkOut(data) {
+export function generateNextJwChallanNo() {
+  const list = getJobWorkList();
+  let maxNum = 100;
+  list.forEach((item) => {
+    const match = String(item.jwNo || "").match(/JW-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `JW-${maxNum + 1}`;
+}
+
+export function saveJobWorkVoucher(voucher) {
   return addRecord(STORAGE_KEYS.JOB_WORK, {
-    ...data,
-    status: "Pending",
-    receivedQty: 0,
-    wastage: 0,
-    completedAt: null
+    ...voucher,
+    timestamp: Date.now()
   });
 }
 
-export function completeJobWorkIn(id, receivedQty, wastage) {
-  const list = getJobWorkList();
+export function getFinalOutList() {
+  return getData(STORAGE_KEYS.JW_FINAL_OUT, []);
+}
+
+export function saveFinalOutVoucher(entry) {
+  const list = addRecord(STORAGE_KEYS.JW_FINAL_OUT, {
+    ...entry,
+    timestamp: Date.now()
+  });
+  addFinishedStock(entry.totalQty || 0);
+  return list;
+}
+
+export function deleteFinalOutVoucher(id) {
+  const list = getFinalOutList();
   const target = list.find((item) => item.id === id);
-  if (!target || target.status === "Completed") return list;
+  if (target) {
+    adjustFinishedStock(-Number(target.totalQty || 0));
+  }
+  return deleteRecord(STORAGE_KEYS.JW_FINAL_OUT, id);
+}
 
-  const recQty = Math.max(0, Number(receivedQty) || 0);
-  const wastQty = Math.max(0, Number(wastage) || 0);
+export function getJwBillsList() {
+  return getData(STORAGE_KEYS.JW_BILLS, []);
+}
 
-  const updated = updateRecord(STORAGE_KEYS.JOB_WORK, id, {
-    status: "Completed",
-    receivedQty: recQty,
-    wastage: wastQty,
-    completedAt: new Date().toISOString()
+export function saveJwBill(bill) {
+  return addRecord(STORAGE_KEYS.JW_BILLS, {
+    ...bill,
+    billAmt: Number(bill.billAmt) || 0,
+    paidAmt: Number(bill.paidAmt) || 0
+  });
+}
+
+export function getJwPaymentsList() {
+  return getData(STORAGE_KEYS.JW_PAYMENTS, []);
+}
+
+export function saveJwPayment(payment) {
+  const list = addRecord(STORAGE_KEYS.JW_PAYMENTS, {
+    ...payment,
+    amount: Number(payment.amount) || 0
   });
 
-  addFinishedStock(recQty);
-  return updated;
+  if (payment.billId) {
+    const bills = getJwBillsList();
+    const target = bills.find((b) => b.id === payment.billId);
+    if (target) {
+      updateRecord(STORAGE_KEYS.JW_BILLS, target.id, {
+        paidAmt: Number(target.paidAmt || 0) + Number(payment.amount || 0)
+      });
+    }
+  }
+  return list;
+}
+
+export function deleteJwPayment(paymentId, billId) {
+  const payments = getJwPaymentsList();
+  const target = payments.find((p) => p.id === paymentId);
+  if (target && billId) {
+    const bills = getJwBillsList();
+    const bill = bills.find((b) => b.id === billId);
+    if (bill) {
+      updateRecord(STORAGE_KEYS.JW_BILLS, bill.id, {
+        paidAmt: Math.max(0, Number(bill.paidAmt || 0) - Number(target.amount || 0))
+      });
+    }
+  }
+  return deleteRecord(STORAGE_KEYS.JW_PAYMENTS, paymentId);
 }
 
 /* ================================
@@ -369,7 +483,9 @@ export function exportBackupData() {
   };
 
   Object.values(STORAGE_KEYS).forEach((storageKey) => {
-    const fallback = storageKey === STORAGE_KEYS.FINISHED_STOCK ? 0 : [];
+    let fallback = [];
+    if (storageKey === STORAGE_KEYS.FINISHED_STOCK) fallback = 0;
+    if (storageKey === STORAGE_KEYS.JW_WORKER_META) fallback = {};
     payload.data[storageKey] = getData(storageKey, fallback);
   });
 
