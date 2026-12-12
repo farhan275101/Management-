@@ -396,6 +396,19 @@ export function getChallansList() {
   return getData(STORAGE_KEYS.CHALLANS, []);
 }
 
+export function generateNextChallanNo() {
+  const list = getChallansList();
+  let maxNum = 100;
+  list.forEach((item) => {
+    const match = String(item.challanNo || "").match(/CH-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `CH-${maxNum + 1}`;
+}
+
 export function createChallan({ orderRecordId, qty, date }) {
   const dispatchQty = Math.max(1, Number(qty) || 0);
   const orders = getOrdersList();
@@ -411,19 +424,25 @@ export function createChallan({ orderRecordId, qty, date }) {
     balanceQty: Math.max(0, Number(order.balanceQty) - dispatchQty)
   });
 
+  const challanNo = generateNextChallanNo();
+  const rate = Number(order.rate || 0);
+  const amount = dispatchQty * rate;
+
   // Add Challan
-  addRecord(STORAGE_KEYS.CHALLANS, {
-    challanNo: `CH-${Date.now().toString().slice(-4)}`,
+  const list = addRecord(STORAGE_KEYS.CHALLANS, {
+    challanNo,
     date,
     orderRecordId: order.id,
     orderId: order.orderId,
     partyName: order.partyName,
     brandDesign: order.brandDesign,
-    qty: dispatchQty
+    qty: dispatchQty,
+    rate,
+    amount
   });
 
   reconcileStock();
-  return { success: true };
+  return { success: true, challan: list[0] };
 }
 
 /* ================================
