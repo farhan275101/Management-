@@ -425,3 +425,29 @@ export function createChallan({ orderRecordId, qty, date }) {
   reconcileStock();
   return { success: true };
 }
+
+/* ================================
+   BARCODES
+   ================================ */
+export function getBarcodesList() {
+  return getData(STORAGE_KEYS.BARCODES, []);
+}
+
+export function generateNextBarcode() {
+  const list = getBarcodesList();
+  let maxNum = 0;
+  list.forEach((item) => {
+    const match = String(item.code || "").match(/BC-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `BC-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
+export function saveBarcode(data) {
+  const code = generateNextBarcode();
+  const list = addRecord(STORAGE_KEYS.BARCODES, { ...data, code });
+  return list;
+}
