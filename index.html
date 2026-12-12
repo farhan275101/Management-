@@ -137,9 +137,9 @@
   </main>
 
   <!-- ================================
-       2. DASHBOARD SHELL (Header + Sidebar)
+       2. PURE TALLY WORKSPACE SHELL
        ================================ -->
-  <section id="dashboardScreen" class="dashboard-layout" aria-label="WEAVORA Dashboard">
+  <section id="dashboardScreen" class="dashboard-layout" aria-label="WEAVORA Workspace">
     <header class="dash-header">
       <div class="dash-header-left">
         <button
@@ -151,13 +151,17 @@
           &#9776;
         </button>
 
-        <div class="dash-logo">
+        <div id="dashLogoBtn" class="dash-logo" title="Go to Gateway [F1]" style="cursor:pointer;">
           <div class="dash-logo-badge" aria-hidden="true">M</div>
           <div class="dash-logo-text">
             <span class="dash-logo-title">WEAVORA</span>
             <span class="dash-logo-sub">Saree Wholesale ERP</span>
           </div>
         </div>
+
+        <button type="button" id="topBackToGatewayBtn" class="logout-btn" style="display:none;margin-left:8px;">
+          <span>&larr; [Esc] Gateway</span>
+        </button>
       </div>
 
       <div class="dash-header-right">
@@ -175,16 +179,17 @@
     <div class="dash-body">
       <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
+      <!-- Mobile Drawer Only (Desktop par hidden rahega taaki duplication na ho) -->
       <aside id="dashSidebar" class="dash-sidebar" aria-label="Gateway of Weavora">
         <div>
-          <p class="sidebar-section-label">Gateway of Weavora</p>
+          <p class="sidebar-section-label">Gateway of WEAVORA</p>
           <nav class="sidebar-nav">
             <button type="button" class="nav-item active" data-module="Dashboard">
-              <span>Dashboard</span>
+              <span>Gateway (Home)</span>
               <span class="nav-shortcut">F1</span>
             </button>
             <button type="button" class="nav-item" data-module="Masters">
-              <span>Masters (Party/Kariger)</span>
+              <span>Masters (Party/Karigar)</span>
               <span class="nav-shortcut">M</span>
             </button>
             <button type="button" class="nav-item" data-module="Stock IN">
@@ -193,10 +198,10 @@
             </button>
             <button type="button" class="nav-item" data-module="Stock Register">
               <span>Stock Register</span>
-              <span class="nav-shortcut">SR</span>
+              <span class="nav-shortcut">K</span>
             </button>
             <button type="button" class="nav-item" data-module="Job Work">
-              <span>Job Work</span>
+              <span>Job Work Hub</span>
               <span class="nav-shortcut">J</span>
             </button>
             <button type="button" class="nav-item" data-module="Orders">
@@ -225,14 +230,45 @@
         </div>
       </aside>
 
-      <!-- Main Dynamic Content Container -->
+      <!-- Full-Width Tally Workspace -->
       <main class="dash-main">
         <div id="app-content"></div>
       </main>
     </div>
+
+    <!-- Bottom Tally Function Bar (Desktop Quick Bar) -->
+    <footer id="tallyBottomBar" class="tally-bottom-bar" aria-label="Tally Quick Shortcuts">
+      <button type="button" class="tally-fn-btn active" data-module="Dashboard">
+        <span class="tally-fn-key">F1</span> Gateway
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Masters">
+        <span class="tally-fn-key">Alt+M</span> Masters
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Stock IN">
+        <span class="tally-fn-key">Alt+S</span> Stock IN
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Stock Register">
+        <span class="tally-fn-key">Alt+K</span> Stock Reg
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Job Work">
+        <span class="tally-fn-key">Alt+J</span> Job Work
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Orders">
+        <span class="tally-fn-key">Alt+O</span> Orders
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Barcoding">
+        <span class="tally-fn-key">Alt+B</span> Barcoding
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Challan">
+        <span class="tally-fn-key">Alt+C</span> Challan
+      </button>
+      <button type="button" class="tally-fn-btn" data-module="Reports">
+        <span class="tally-fn-key">Alt+R</span> Reports
+      </button>
+    </footer>
   </section>
 
-  <!-- Print Modal / Area (Barcodes & Challan Letterhead ke liye) -->
+  <!-- Print Modal / Area -->
   <div id="print-area" class="print-modal" aria-hidden="true"></div>
 
   <!-- ES6 Module Entry Point -->
