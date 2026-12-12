@@ -103,7 +103,6 @@ export function getFinishedStock() {
   }
 }
 
-// Logic: Always use direct update rather than add/deduct for better safety
 export function setFinishedStock(qty) {
   saveData(STORAGE_KEYS.FINISHED_STOCK, Math.max(0, Number(qty) || 0));
 }
@@ -159,7 +158,7 @@ export function generateNextLotNo() {
 export function saveStockIn(data) {
   const lotNo = generateNextLotNo();
   addRecord(STORAGE_KEYS.STOCK_IN, { ...data, lotNo });
-  reconcileStock(); // Recalculate
+  reconcileStock();
   return { lotNo };
 }
 
@@ -327,7 +326,6 @@ export function saveJwPayment(payData) {
     ...payData,
     timestamp: Date.now()
   });
-  // Update Paid Amount in Bill
   const bills = getJwBillsList();
   const bill = bills.find((b) => b.id === payData.billId);
   if (bill) {
@@ -374,7 +372,7 @@ export function saveOrderBill(billData) {
   const { items, ...meta } = billData;
   const assignedOrderId = meta.orderId || generateNextOrderId();
 
-  items.forEach((it, idx) => {
+  items.forEach((it) => {
     addRecord(STORAGE_KEYS.ORDERS, {
       orderId: assignedOrderId,
       ...meta,
@@ -418,7 +416,6 @@ export function createChallan({ orderRecordId, qty, date }) {
     return { success: false, message: "Invalid Stock/Order Balance." };
   }
 
-  // Update Order
   updateRecord(STORAGE_KEYS.ORDERS, order.id, {
     dispatchedQty: Number(order.dispatchedQty || 0) + dispatchQty,
     balanceQty: Math.max(0, Number(order.balanceQty) - dispatchQty)
@@ -428,7 +425,6 @@ export function createChallan({ orderRecordId, qty, date }) {
   const rate = Number(order.rate || 0);
   const amount = dispatchQty * rate;
 
-  // Add Challan
   const list = addRecord(STORAGE_KEYS.CHALLANS, {
     challanNo,
     date,
@@ -469,4 +465,44 @@ export function saveBarcode(data) {
   const code = generateNextBarcode();
   const list = addRecord(STORAGE_KEYS.BARCODES, { ...data, code });
   return list;
+}
+
+/* ================================
+   BACKUP & RESTORE
+   ================================ */
+export function exportBackupData() {
+  const data = {};
+  Object.values(STORAGE_KEYS).forEach((storageKey) => {
+    data[storageKey] = getData(
+      storageKey,
+      storageKey === STORAGE_KEYS.FINISHED_STOCK ? 0 : []
+    );
+  });
+
+  return {
+    app: "WEAVORA",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+}
+
+export function restoreBackupData(parsed) {
+  if (!parsed || typeof parsed !== "object") return false;
+
+  const payload =
+    parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+  const validKeys = new Set(Object.values(STORAGE_KEYS));
+
+  let restoredCount = 0;
+  Object.entries(payload).forEach(([key, value]) => {
+    if (validKeys.has(key)) {
+      saveData(key, value);
+      restoredCount++;
+    }
+  });
+
+  if (restoredCount === 0) return false;
+  reconcileStock();
+  return true;
 }
