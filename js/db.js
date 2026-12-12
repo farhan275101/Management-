@@ -160,6 +160,11 @@ export function deleteStockIn(id) {
   reconcileStock();
 }
 
+export function updateStockIn(id, updatedFields) {
+  updateRecord(STORAGE_KEYS.STOCK_IN, id, updatedFields);
+  reconcileStock();
+}
+
 /* ================================
    JOB WORK
    ================================ */
