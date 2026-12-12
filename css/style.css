@@ -2914,3 +2914,285 @@ tr.jw-row.active .jw-maroon-num {
     display: none;
   }
 }
+
+/* ================================
+   PHYSICAL BILL BOOK — TRADITIONAL WHOLESALE ORDER FORM
+   ================================ */
+.billbook-card {
+  background: #fdfbf7;
+  border: 2px solid #8e212f;
+  box-shadow: 0 4px 20px rgba(142, 33, 47, 0.08), 0 1px 3px rgba(0,0,0,0.05);
+  border-radius: 8px;
+  padding: 24px 28px;
+  position: relative;
+  margin-bottom: 24px;
+}
+
+.billbook-card::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px dashed rgba(142, 33, 47, 0.35);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.billbook-invoc {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #8e212f;
+  margin-bottom: 4px;
+}
+
+.billbook-header {
+  text-align: center;
+  border-bottom: 2px solid #8e212f;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.billbook-firm-name {
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 700;
+  color: #6b1420;
+  letter-spacing: 0.08em;
+  margin: 0 0 2px 0;
+  text-transform: uppercase;
+}
+
+.billbook-firm-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4a3b32;
+  margin-bottom: 4px;
+}
+
+.billbook-firm-meta {
+  font-size: 0.76rem;
+  color: #66554b;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.billbook-firm-meta strong {
+  color: #8e212f;
+}
+
+/* Order Fields Grid */
+.billbook-meta-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+  background: rgba(248, 243, 237, 0.6);
+  padding: 12px 16px;
+  border: 1px solid #e5d7cb;
+  border-radius: 6px;
+}
+
+.billbook-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.billbook-field label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #6b1420;
+  text-transform: uppercase;
+}
+
+.billbook-inp {
+  border: none;
+  border-bottom: 1.5px dotted #8e212f;
+  background: transparent;
+  padding: 6px 4px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #2b1f1d;
+  outline: none;
+  border-radius: 0;
+  transition: all 0.15s ease;
+}
+
+.billbook-inp:focus {
+  border-bottom: 2px solid #8e212f;
+  background: #ffffff;
+}
+
+.billbook-inp[readonly] {
+  background: rgba(0, 0, 0, 0.03);
+  color: #6b1420;
+  font-weight: 700;
+}
+
+/* Red/Black Grid Table */
+.billbook-table-wrap {
+  overflow-x: auto;
+  border: 2px solid #8e212f;
+  border-radius: 4px;
+  background: #ffffff;
+  margin-bottom: 16px;
+}
+
+.billbook-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.billbook-table th {
+  background: #8e212f;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 9px 8px;
+  border: 1px solid #751724;
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+}
+
+.billbook-table th:last-child {
+  border-right: 1px solid #751724;
+}
+
+.billbook-table td {
+  padding: 4px 6px;
+  border: 1px solid #d8b8bc;
+  vertical-align: middle;
+  background: #ffffff;
+}
+
+.billbook-table tbody tr:nth-child(even) td {
+  background: #fdfaf7;
+}
+
+.billbook-table tbody tr:hover td {
+  background: #fcf4f2;
+}
+
+.billbook-cell-inp {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 8px;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  color: #1f1618;
+  border-radius: 4px;
+  outline: none;
+}
+
+.billbook-cell-inp:focus {
+  border: 1px solid #8e212f;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(142, 33, 47, 0.15);
+}
+
+.billbook-del-btn {
+  background: transparent;
+  border: 1px solid #dfc3c6;
+  color: #8e212f;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.12s;
+}
+
+.billbook-del-btn:hover {
+  background: #8e212f;
+  color: #ffffff;
+  border-color: #8e212f;
+}
+
+/* Totals Summary Row */
+.billbook-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #f8efe8;
+  border: 1.5px solid #8e212f;
+  border-radius: 6px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+}
+
+.billbook-summary-totals {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.billbook-stat-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.billbook-stat-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b1420;
+}
+
+.billbook-stat-val {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #8e212f;
+}
+
+.billbook-btn-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Responsive adjustment for Bill Book */
+@media (max-width: 768px) {
+  .billbook-card {
+    padding: 16px 14px;
+  }
+  .billbook-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .billbook-firm-name {
+    font-size: 1.5rem;
+  }
+  .billbook-summary-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .billbook-summary-totals {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

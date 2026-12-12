@@ -73,6 +73,11 @@ export function deleteRecord(key, id) {
 /* ================================
    MASTER FETCH HELPERS
    ================================ */
+export function getPartiesList() {
+  return getData(STORAGE_KEYS.PARTIES, []);
+}
+export const getParties = getPartiesList;
+
 export function getKarigarsList() {
   return getData(STORAGE_KEYS.KARIGERS, []);
 }
@@ -428,6 +433,72 @@ export function saveOrder(data) {
     dispatchedQty: 0,
     balanceQty: qty
   });
+}
+
+export function saveOrderBill(billData) {
+  const {
+    orderId,
+    partyId = "",
+    partyName,
+    date = "",
+    transport = "",
+    brand = "",
+    items = []
+  } = billData;
+
+  const validItems = items.filter(
+    (it) => it.design && String(it.design).trim() && Number(it.qty) > 0
+  );
+  if (validItems.length === 0) {
+    return {
+      success: false,
+      message: "Kam se kam ek valid item (Design & Qty) daalein!"
+    };
+  }
+
+  const assignedOrderId = orderId || generateNextOrderId();
+  const createdRecords = [];
+
+  const allItemsSnapshot = validItems.map((x, idx) => ({
+    srNo: idx + 1,
+    design: String(x.design || "").trim(),
+    qty: Number(x.qty) || 0,
+    rate: Number(x.rate) || 0,
+    amount: (Number(x.qty) || 0) * (Number(x.rate) || 0),
+    remarks: String(x.remarks || "").trim()
+  }));
+
+  validItems.forEach((it, idx) => {
+    const qty = Math.max(1, Number(it.qty) || 1);
+    const rate = Number(it.rate) || 0;
+    const rec = {
+      orderId: assignedOrderId,
+      date: date || new Date().toISOString().slice(0, 10),
+      partyId,
+      partyName: String(partyName || "").trim(),
+      brand: String(brand || "").trim(),
+      transport: String(transport || "").trim(),
+      brandDesign: String(it.design).trim(),
+      qty,
+      rate,
+      amount: qty * rate,
+      remarks: String(it.remarks || "").trim(),
+      dispatchedQty: 0,
+      balanceQty: qty,
+      itemIndex: idx,
+      totalItemsInBill: validItems.length,
+      allItems: allItemsSnapshot
+    };
+    addRecord(STORAGE_KEYS.ORDERS, rec);
+    createdRecords.push(rec);
+  });
+
+  return {
+    success: true,
+    orderId: assignedOrderId,
+    records: createdRecords,
+    nextOrderId: generateNextOrderId()
+  };
 }
 
 /* ================================
