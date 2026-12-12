@@ -1,8 +1,13 @@
 import {
   STORAGE_KEYS,
+  getFirmsList,
   getJobWorkGroups,
   saveJobWorkGroup,
-  setWorkerGroup,
+  deleteJobWorkGroup,
+  getJwWorkersList,
+  generateNextJwWorkerCode,
+  saveJwWorker,
+  deleteJwWorker,
   getJobWorkList,
   generateNextJwChallanNo,
   saveJobWorkVoucher,
@@ -37,16 +42,19 @@ import {
    MODULE STATE
    ================================ */
 const state = {
-  view: "gateway", // gateway | worker-setup | jw-groups | jw-workers | jw-worker-menu | jw-voucher | jw-worker-hist | owner-menu | owner-workers | owner-worker-detail | owner-godam | final-out-menu | final-out | final-out-reg | bills-menu | bills-new | bills-list | bill-detail
+  view: "gateway",
   menuIdx: 0,
   cursorMap: {},
+  setupTab: "worker", // "worker" | "group"
+  editWorkerId: null,
+  setupSearchQ: "",
   groupKey: "cutting",
   workerId: "",
   ownerWorkerId: "",
   vchDir: "out",
   vchBatch: [],
   vchSelectedBatch: null,
-  vchRightMode: "maker", // maker | stage | firm
+  vchRightMode: "maker",
   vchSideIdx: 0,
   vchMeta: {
     date: "",
@@ -62,7 +70,6 @@ const state = {
   foSelectedBatch: null,
   foRightMode: "maker",
   foSideIdx: 0,
-  foAcceptOpen: false,
   regDateFrom: "",
   regDateTo: "",
   foDateFrom: "",
@@ -154,24 +161,25 @@ function shellHtml(title, backLabel, hint, bodyHtml, showBack = true) {
 }
 
 /* ================================
-   SCREEN 1: GATEWAY & WORKER SETUP
+   SCREEN 1: GATEWAY & CREATE JOB WORKER / GROUP
    ================================ */
 function renderGateway(snap) {
   const t = snap.totals;
   const b = snap.billsSummary;
   const items = [
     {
+      sec: "JobWork Accounts (Separate)",
+      key: "c",
+      view: "worker-setup",
+      label: `<span class="jw-menu-key">C</span>reate / Alter Job Worker &amp; Group`,
+      val: `${snap.workers.length} Workers`
+    },
+    {
       sec: "Operations & Trail",
       key: "j",
       view: "jw-groups",
       label: `<span class="jw-menu-key">J</span>ob Work Register (OUT / IN)`,
       val: `${t.pending} Pending`
-    },
-    {
-      key: "g",
-      view: "worker-setup",
-      label: `<span class="jw-menu-key">G</span>roup Setup (Assign Karigars)`,
-      val: `${snap.workers.length} Karigars`
     },
     {
       sec: "Reports & Finished",
@@ -215,7 +223,7 @@ function renderGateway(snap) {
   return shellHtml(
     "JobWork Hub",
     "",
-    "[↑ ↓] Chunein · [Enter] Kholein · [J/G/O/F/B]",
+    "[↑ ↓] Chunein · [Enter] Kholein · [C/J/O/F/B]",
     `
       <div class="jw-menu-shell">
         <div class="jw-menu-head">
@@ -233,78 +241,214 @@ function renderGateway(snap) {
   );
 }
 
-function renderWorkerSetup(snap) {
+function renderWorkerSetup(snap, prefillWorker = null) {
   const groups = snap.groups;
-  const workers = snap.workers;
+  const allWorkers = getJwWorkersList();
+  const isWorkerTab = state.setupTab === "worker";
+  const isEditing = Boolean(state.editWorkerId && prefillWorker);
 
-  const body = `
-    <div class="jw-split">
-      <div class="jw-pane-l">
-        <h3 class="panel-card-title">Add New Work Group</h3>
-        <form id="jwAddGroupForm" class="master-form">
-          <div class="input-group">
-            <label for="jwNewGroupName">Work Group / Stage Name *</label>
-            <input type="text" id="jwNewGroupName" class="jw-inp" placeholder="e.g., Handwork / Dyeing" required />
-          </div>
-          <label class="checkbox-label">
-            <input type="checkbox" id="jwNewGroupOutst" />
-            <span class="custom-checkbox"></span>
-            <span>Outstation (Challan + Packing Slip Print)</span>
-          </label>
-          <button type="submit" class="btn-primary">Save Work Group</button>
-        </form>
+  const codePreview = isEditing
+    ? prefillWorker.code || "W-001"
+    : generateNextJwWorkerCode();
+
+  const q = state.setupSearchQ.trim().toLowerCase();
+  const filteredWorkers = q
+    ? allWorkers.filter(
+        (w) =>
+          String(w.name || "").toLowerCase().includes(q) ||
+          String(w.mobile || "").toLowerCase().includes(q) ||
+          getGroupLabel(w.group, groups).toLowerCase().includes(q)
+      )
+    : allWorkers;
+
+  const leftHtml = isWorkerTab
+    ? `
+      <div class="panel-card-header" style="margin-top:14px;">
+        <h3 class="panel-card-title">${isEditing ? "Edit Job Worker" : "Create New Job Worker"}</h3>
+        <span class="code-tag">${esc(codePreview)}</span>
       </div>
 
-      <div class="jw-pane-r">
-        <div class="panel-card">
-          <h3 class="panel-card-title">Assign Work Group to Masters Karigars</h3>
-          <div class="table-wrap">
-            <table class="data-table jw-table">
-              <thead>
-                <tr>
-                  <th>Karigar Name</th>
-                  <th>Mobile</th>
-                  <th>Assigned Group</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${
-                  workers.length
-                    ? workers
-                        .map(
-                          (w) => `
-                        <tr>
-                          <td><strong>${esc(w.name)}</strong></td>
-                          <td>${esc(w.mobile || "-")}</td>
-                          <td>
-                            <select class="jw-inp jw-assign-grp" data-wid="${esc(w.id)}">
-                              ${groups
-                                .map(
-                                  (g) =>
-                                    `<option value="${esc(g.key)}" ${w.group === g.key ? "selected" : ""}>${esc(g.label)}</option>`
-                                )
-                                .join("")}
-                            </select>
-                          </td>
-                        </tr>
-                      `
-                        )
-                        .join("")
-                    : `<tr><td colspan="3" class="empty-state">Pehle Masters &rarr; Karigar me Karigar add karein.</td></tr>`
-                }
-              </tbody>
-            </table>
+      <form id="jwWorkerForm" class="master-form">
+        <div class="input-group">
+          <label for="jwWName">Job Worker Name *</label>
+          <input type="text" id="jwWName" placeholder="e.g., Salim Embroidery" value="${esc(prefillWorker?.name || "")}" required />
+        </div>
+
+        <div class="form-two-col">
+          <div class="input-group">
+            <label for="jwWGroup">Work Group *</label>
+            <select id="jwWGroup" required>
+              ${groups
+                .map(
+                  (g) =>
+                    `<option value="${esc(g.key)}" ${(prefillWorker?.group || groups[0]?.key) === g.key ? "selected" : ""}>${esc(g.label)}</option>`
+                )
+                .join("")}
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="jwWMobile">Mobile No *</label>
+            <input type="tel" id="jwWMobile" placeholder="e.g., 9876543210" value="${esc(prefillWorker?.mobile || "")}" required />
           </div>
         </div>
-      </div>
-    </div>
-  `;
 
-  return shellHtml("Work Group & Karigar Setup", "← [Esc] Gateway", "Masters se Karigars auto-load hote hain", body);
+        <div class="input-group">
+          <label for="jwWAddress">Address</label>
+          <input type="text" id="jwWAddress" placeholder="Workshop / Area / City" value="${esc(prefillWorker?.address || "")}" />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">
+            ${isEditing ? "Update Worker" : "Save Job Worker"}
+          </button>
+          ${
+            isEditing
+              ? `<button type="button" id="jwCancelWEditBtn" class="btn-secondary">Cancel</button>`
+              : ""
+          }
+        </div>
+      </form>
+    `
+    : `
+      <div class="panel-card-header" style="margin-top:14px;">
+        <h3 class="panel-card-title">Create Work Group</h3>
+        <span class="code-tag">STAGE</span>
+      </div>
+
+      <form id="jwAddGroupForm" class="master-form">
+        <div class="input-group">
+          <label for="jwNewGroupName">Work Group / Stage Name *</label>
+          <input type="text" id="jwNewGroupName" placeholder="e.g., Handwork / Dyeing" required />
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="jwNewGroupOutst" />
+          <span class="custom-checkbox"></span>
+          <span>Outstation (Challan + Packing Slip Print)</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Work Group</button>
+        </div>
+      </form>
+    `;
+
+  const rightHtml = isWorkerTab
+    ? `
+      <div class="table-toolbar">
+        <span class="record-count">Showing ${filteredWorkers.length} of ${allWorkers.length} Job Workers</span>
+        <input
+          type="search"
+          id="jwSetupSearch"
+          class="search-input"
+          placeholder="Search Name, Mobile, Group..."
+          value="${esc(state.setupSearchQ)}"
+        />
+      </div>
+
+      <div class="masters-table-scroll">
+        <table class="data-table jw-table">
+          <thead>
+            <tr>
+              <th>Worker Name</th>
+              <th>Work Group</th>
+              <th>Mobile</th>
+              <th>Address</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              filteredWorkers.length
+                ? filteredWorkers
+                    .map(
+                      (w) => `
+                  <tr>
+                    <td>
+                      <div><strong>${esc(w.name)}</strong></div>
+                      <small class="code-tag">${esc(w.code || "W-001")}</small>
+                    </td>
+                    <td><span class="type-badge">${esc(getGroupLabel(w.group, groups))}</span></td>
+                    <td>${esc(w.mobile || "-")}</td>
+                    <td>${esc(w.address || "-")}</td>
+                    <td>
+                      <div class="action-btns">
+                        <button type="button" class="btn-sm jw-w-edit" data-id="${esc(w.id)}">Edit</button>
+                        <button type="button" class="btn-sm delete jw-w-del" data-id="${esc(w.id)}">Del</button>
+                      </div>
+                    </td>
+                  </tr>
+                `
+                    )
+                    .join("")
+                : `<tr><td colspan="5" class="empty-state">Koi Job Worker nahi mila. Left side form se naya Job Worker banayein.</td></tr>`
+            }
+          </tbody>
+        </table>
+      </div>
+    `
+    : `
+      <div class="table-toolbar">
+        <span class="record-count">${groups.length} Work Groups</span>
+      </div>
+
+      <div class="masters-table-scroll">
+        <table class="data-table jw-table">
+          <thead>
+            <tr>
+              <th>Group / Stage Name</th>
+              <th>Print Mode</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${groups
+              .map(
+                (g) => `
+              <tr>
+                <td><strong>${esc(g.label)}</strong></td>
+                <td><span class="type-badge">${g.outstation ? "Outstation (Bill + Slip)" : "Local (Challan)"}</span></td>
+                <td>
+                  <button type="button" class="btn-sm delete jw-g-del" data-gkey="${esc(g.key)}">Delete</button>
+                </td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  return shellHtml(
+    "Create / Alter Job Worker & Group",
+    "← [Esc] Gateway",
+    "JobWork ka hisab Masters se bilkul alag",
+    `
+      <div class="masters-split">
+        <div class="panel-card">
+          <div class="tab-bar full-width-tabs" role="tablist">
+            <button type="button" class="tab-btn jw-setup-tab ${isWorkerTab ? "active" : ""}" data-stab="worker">
+              1. Job Worker
+            </button>
+            <button type="button" class="tab-btn jw-setup-tab ${!isWorkerTab ? "active" : ""}" data-stab="group">
+              2. Work Group
+            </button>
+          </div>
+          ${leftHtml}
+        </div>
+
+        <div class="panel-card">
+          ${rightHtml}
+        </div>
+      </div>
+    `
+  );
 }
 
 /* ================================
-   SCREEN 2: JOB WORK REGISTER (GROUPS -> WORKERS -> VOUCHER -> HIST)
+   SCREEN 2: JOB WORK REGISTER
    ================================ */
 function renderJwGroups(snap) {
   const groups = snap.groups;
@@ -385,7 +529,7 @@ function renderJwWorkers(snap) {
                     .map(
                       (w, i) => `
                   <tr class="jw-row ${i === state.menuIdx ? "active" : ""}" data-idx="${i}" data-wid="${esc(w.id)}">
-                    <td><strong>${esc(w.name)}</strong></td>
+                    <td><strong>${esc(w.name)}</strong> <small class="code-tag">${esc(w.code || "")}</small></td>
                     <td>${esc(w.mobile || "-")} &bull; ${esc(w.address || "-")}</td>
                     <td class="jw-num">${w.diya}</td>
                     <td class="jw-num">${w.aai}</td>
@@ -395,7 +539,7 @@ function renderJwWorkers(snap) {
                 `
                     )
                     .join("")
-                : `<tr><td colspan="6" class="empty-state">Is group me koi worker nahi hai. Gateway &rarr; Group Setup se Karigar assign karein.</td></tr>`
+                : `<tr><td colspan="6" class="empty-state">Is group me koi Job Worker nahi hai. Gateway &rarr; Create Job Worker se naya worker add karein.</td></tr>`
             }
           </tbody>
         </table>
@@ -920,7 +1064,7 @@ function renderOwnerGodam(snap) {
 }
 
 /* ================================
-   SCREEN 4: FINAL OUT (WIP -> FINISHED)
+   SCREEN 4: FINAL OUT
    ================================ */
 function renderFinalOutMenu() {
   const hist = getFinalOutList();
@@ -1128,7 +1272,7 @@ function renderBillsNew(snap) {
   return shellHtml(
     "New Job Work Bill",
     "← [Esc] Bills Menu",
-    "Worker chunein aur Bill save karein",
+    "Job Worker chunein aur Bill save karein",
     `
       <div class="jw-split">
         <div class="jw-pane-l">
@@ -1145,7 +1289,7 @@ function renderBillsNew(snap) {
                             `<option value="${esc(w.id)}" data-name="${esc(w.name)}" data-grp="${esc(w.group)}">${esc(w.name)} (${esc(getGroupLabel(w.group, snap.groups))})</option>`
                         )
                         .join("")
-                    : `<option value="">-- Pehle Masters me Karigar add karein --</option>`
+                    : `<option value="">-- Pehle Create Job Worker se worker add karein --</option>`
                 }
               </select>
             </div>
@@ -1311,7 +1455,7 @@ function renderBillDetail() {
 }
 
 /* ================================
-   RIGHT-SIDE SMART PICKER (VOUCHER & FINAL OUT)
+   RIGHT-SIDE SMART PICKER
    ================================ */
 function setupSplitPicker(config) {
   const {
@@ -1342,14 +1486,13 @@ function setupSplitPicker(config) {
   if (!makerInput || !sideList) return;
 
   let activeOptions = [];
-
   const uniqueMakers = Array.from(new Set(batches.map((b) => b.maker)));
 
   function renderSide() {
     const mode = getRightMode();
     if (mode === "firm" && firmInput) {
       const q = firmInput.value.trim().toLowerCase();
-      const firms = getData(STORAGE_KEYS.FIRMS, []);
+      const firms = getFirmsList();
       activeOptions = firms.filter(
         (f) => !q || String(f.firmName || "").toLowerCase().includes(q)
       );
@@ -1456,7 +1599,6 @@ function setupSplitPicker(config) {
       setRightMode("stage");
       setSideIdx(0);
       renderSide();
-      // Agar sirf 1 stage batch ho toh direct focus stage highlight
     } else if (mode === "stage") {
       setSelectedBatch(opt);
       stageInput.value = `${opt.lotNo} • ${opt.design} (${opt.pcs} Pcs)`;
@@ -1518,22 +1660,24 @@ function setupSplitPicker(config) {
 }
 
 /* ================================
-   BIND SCREEN EVENTS & KEYBOARD
+   BIND VIEW EVENTS & KEYBOARD
    ================================ */
 function bindViewEvents(snap) {
   const root = document.getElementById("jwHubRoot");
   if (!root) return;
 
-  const backBtn = document.getElementById("jwBackBtn");
-  if (backBtn) backBtn.addEventListener("click", handleEscBack);
+  document.getElementById("jwBackBtn")?.addEventListener("click", handleEscBack);
 
-  // Menu Buttons (Gateway, Groups, Worker Menu, Owner Menu, Final Out Menu, Bills Menu)
   root.querySelectorAll(".jw-menu-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.menuIdx = Number(btn.dataset.idx || 0);
 
       if (btn.dataset.go) {
         if (btn.dataset.bmode) state.billsMode = btn.dataset.bmode;
+        if (btn.dataset.go === "worker-setup") {
+          state.editWorkerId = null;
+          state.setupSearchQ = "";
+        }
         goView(btn.dataset.go);
       } else if (btn.dataset.group) {
         state.groupKey = btn.dataset.group;
@@ -1561,8 +1705,80 @@ function bindViewEvents(snap) {
     });
   });
 
-  // Worker Setup Events
+  // Create / Alter Job Worker & Group Setup Events
   if (state.view === "worker-setup") {
+    root.querySelectorAll(".jw-setup-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.setupTab = btn.dataset.stab;
+        state.editWorkerId = null;
+        state.setupSearchQ = "";
+        renderCurrentView();
+      });
+    });
+
+    document.getElementById("jwWorkerForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("jwWName").value.trim(),
+        group: document.getElementById("jwWGroup").value,
+        mobile: document.getElementById("jwWMobile").value.trim(),
+        address: document.getElementById("jwWAddress").value.trim()
+      };
+      if (!payload.name || !payload.mobile) return;
+
+      const res = saveJwWorker(payload, state.editWorkerId);
+      if (!res.success) {
+        alert(res.message);
+        document.getElementById("jwWMobile").focus();
+        return;
+      }
+
+      state.editWorkerId = null;
+      showToast(
+        res.mode === "updated"
+          ? "Job Worker updated!"
+          : `Job Worker saved (${res.code})`
+      );
+      renderCurrentView();
+    });
+
+    document
+      .getElementById("jwCancelWEditBtn")
+      ?.addEventListener("click", () => {
+        state.editWorkerId = null;
+        renderCurrentView();
+      });
+
+    document
+      .getElementById("jwSetupSearch")
+      ?.addEventListener("input", (e) => {
+        state.setupSearchQ = e.target.value;
+        renderCurrentView();
+        const el = document.getElementById("jwSetupSearch");
+        if (el) {
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      });
+
+    root.querySelectorAll(".jw-w-edit").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const w = getJwWorkersList().find((x) => x.id === btn.dataset.id);
+        if (!w) return;
+        state.editWorkerId = w.id;
+        renderCurrentView(w);
+      });
+    });
+
+    root.querySelectorAll(".jw-w-del").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        deleteJwWorker(btn.dataset.id);
+        if (state.editWorkerId === btn.dataset.id) state.editWorkerId = null;
+        showToast("Job Worker deleted.");
+        renderCurrentView();
+      });
+    });
+
     document
       .getElementById("jwAddGroupForm")
       ?.addEventListener("submit", (e) => {
@@ -1571,14 +1787,19 @@ function bindViewEvents(snap) {
         const outstation = document.getElementById("jwNewGroupOutst").checked;
         if (!label) return;
         saveJobWorkGroup({ label, outstation });
-        showToast(`Group "${label}" saved!`);
+        showToast(`Work Group "${label}" saved!`);
         renderCurrentView();
       });
 
-    root.querySelectorAll(".jw-assign-grp").forEach((sel) => {
-      sel.addEventListener("change", () => {
-        setWorkerGroup(sel.dataset.wid, sel.value);
-        showToast("Karigar group updated!");
+    root.querySelectorAll(".jw-g-del").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (getJobWorkGroups().length <= 1) {
+          showToast("Kam se kam 1 Work Group hona zaroori hai!", true);
+          return;
+        }
+        deleteJobWorkGroup(btn.dataset.gkey);
+        showToast("Work Group deleted.");
+        renderCurrentView();
       });
     });
   }
@@ -1721,7 +1942,6 @@ function bindViewEvents(snap) {
 
       saveJobWorkVoucher(voucherPayload);
 
-      // Agar IN voucher me Finished Stock select hua hai toh Finished Stock badhao
       if (state.vchDir === "in") {
         const finQty = voucherPayload.items
           .filter((i) => i.dest === "finished")
@@ -1935,7 +2155,7 @@ function bindViewEvents(snap) {
       const opt = sel.options[sel.selectedIndex];
       const workerId = sel.value;
       if (!workerId) {
-        showToast("Pehle Masters me Karigar add karein!", true);
+        showToast("Pehle Create Job Worker se worker add karein!", true);
         return;
       }
 
@@ -2001,7 +2221,7 @@ function bindViewEvents(snap) {
 }
 
 /* ================================
-   KEYBOARD NAVIGATION (TALLY STYLE)
+   KEYBOARD NAVIGATION
    ================================ */
 function bindGlobalKeyboard() {
   if (window._jwKeyHandler) {
@@ -2088,7 +2308,7 @@ function bindGlobalKeyboard() {
 /* ================================
    RENDER ROUTER & EXPORT
    ================================ */
-function renderCurrentView() {
+function renderCurrentView(prefillWorker = null) {
   const appContent = document.getElementById("app-content");
   if (!appContent) return;
 
@@ -2100,7 +2320,7 @@ function renderCurrentView() {
       html = renderGateway(snap);
       break;
     case "worker-setup":
-      html = renderWorkerSetup(snap);
+      html = renderWorkerSetup(snap, prefillWorker);
       break;
     case "jw-groups":
       html = renderJwGroups(snap);
