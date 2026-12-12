@@ -1,9 +1,8 @@
 import {
-  getKarigarsList,
+  getJwWorkersList,
   getFirmsList,
   getStockInList,
   getJobWorkGroups,
-  getWorkerMetaMap,
   getJobWorkList,
   getFinalOutList,
   getJwBillsList,
@@ -105,14 +104,13 @@ function makeBatchKey(bucket, lotNo, design, maker, stages = []) {
 
 export function buildJobWorkSnapshot() {
   const groups = getJobWorkGroups();
-  const karigars = getKarigarsList();
-  const workerMeta = getWorkerMetaMap();
+  const jwWorkers = getJwWorkersList();
   const stockIn = getStockInList().slice().reverse();
   const vouchers = getJobWorkList().slice().reverse();
   const finalOuts = getFinalOutList().slice().reverse();
   const defaultGroupKey = groups[0]?.key || "cutting";
 
-  // 1. Workers Map (Masters Karigars + assigned Work Group)
+  // 1. Separate Job Workers Map (Sirf JobWork Workers se)
   const workerMap = new Map();
   const ensureWorker = (id, name, groupKey) => {
     const key = id || `name:${String(name || "Worker").toLowerCase()}`;
@@ -133,15 +131,14 @@ export function buildJobWorkSnapshot() {
     return workerMap.get(key);
   };
 
-  karigars.forEach((k) => {
-    const grp = workerMeta[k.id]?.group || defaultGroupKey;
-    workerMap.set(k.id, {
-      id: k.id,
-      code: k.code || "",
-      name: k.name,
-      mobile: k.mobile || "",
-      address: k.address || "",
-      group: grp,
+  jwWorkers.forEach((w) => {
+    workerMap.set(w.id, {
+      id: w.id,
+      code: w.code || "W-001",
+      name: w.name,
+      mobile: w.mobile || "",
+      address: w.address || "",
+      group: w.group || defaultGroupKey,
       diya: 0,
       aai: 0,
       pending: 0,
@@ -181,7 +178,7 @@ export function buildJobWorkSnapshot() {
     }
   };
 
-  // 3. Seed from Stock IN
+  // 3. Seed from Stock IN (Karigar IN = Godam WIP, Direct IN = Finished)
   stockIn.forEach((entry) => {
     const isDirect = String(entry.sourceType || "")
       .toLowerCase()
@@ -299,7 +296,6 @@ export function buildJobWorkSnapshot() {
   const pendingBatches = workers.flatMap((w) => w.pendingItems);
   const godamBatches = Array.from(godamMap.values()).filter((b) => b.pcs > 0);
 
-  // Summarize Godam by bucket + lotNo + design + maker
   const summaryMap = new Map();
   godamBatches.forEach((b) => {
     const sKey = `${b.bucket}__${b.lotNo}__${b.design}__${b.maker}`;
