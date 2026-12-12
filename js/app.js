@@ -24,6 +24,8 @@ const dashSidebar = document.getElementById("dashSidebar");
 const sidebarOverlay = document.getElementById("sidebarOverlay");
 const navItems = document.querySelectorAll(".nav-item");
 
+let currentModule = "Dashboard";
+
 // 1. Password Show / Hide Toggle
 toggleBtn.addEventListener("click", function () {
   const isPassword = passwordInput.type === "password";
@@ -72,6 +74,8 @@ logoutBtn.addEventListener("click", function () {
 
 // 4. Module Router / Sidebar Navigation Logic
 function loadModule(moduleName) {
+  currentModule = moduleName;
+
   navItems.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.module === moduleName);
   });
@@ -105,6 +109,7 @@ function loadModule(moduleName) {
       renderReports();
       break;
     default:
+      currentModule = "Dashboard";
       renderDashboard(loadModule);
   }
 
@@ -129,3 +134,77 @@ menuToggleBtn.addEventListener("click", () => {
 });
 
 sidebarOverlay.addEventListener("click", closeMobileSidebar);
+
+// 6. Global Tally Keyboard Shortcuts (F1, Esc, Alt+Key)
+document.addEventListener("keydown", (e) => {
+  if (dashboardScreen.style.display !== "flex") return;
+
+  const printArea = document.getElementById("print-area");
+
+  // F1 -> Kahin se bhi seedha Gateway / Dashboard par aayein
+  if (e.key === "F1") {
+    e.preventDefault();
+    if (printArea && printArea.classList.contains("show")) {
+      printArea.classList.remove("show");
+      printArea.setAttribute("aria-hidden", "true");
+    }
+    loadModule("Dashboard");
+    return;
+  }
+
+  // Esc -> Print modal band karein ya wapas Gateway par aayein
+  if (e.key === "Escape") {
+    if (printArea && printArea.classList.contains("show")) {
+      e.preventDefault();
+      printArea.classList.remove("show");
+      printArea.setAttribute("aria-hidden", "true");
+      return;
+    }
+
+    // Agar koi smart dropdown ya inner modal khula hai toh pehle use band hone dein
+    if (
+      document.querySelector(".smart-dropdown.show") ||
+      document.querySelector(".modal-backdrop.show")
+    ) {
+      return;
+    }
+
+    // JobWork ke andar sub-screens par uska apna back button handle karega
+    if (document.getElementById("jwBackBtn")) {
+      return;
+    }
+
+    // Reports me sub-view back button ho toh pehle wahan wapas jaye
+    const repBackBtn = document.getElementById("repBackBtn");
+    if (repBackBtn) {
+      e.preventDefault();
+      repBackBtn.click();
+      return;
+    }
+
+    if (currentModule !== "Dashboard") {
+      e.preventDefault();
+      loadModule("Dashboard");
+    }
+    return;
+  }
+
+  // Alt + Shortcut Key -> Kisi bhi screen se module switch karein
+  if (e.altKey) {
+    const altMap = {
+      m: "Masters",
+      s: "Stock IN",
+      k: "Stock Register",
+      j: "Job Work",
+      o: "Orders",
+      b: "Barcoding",
+      c: "Challan",
+      r: "Reports"
+    };
+    const target = altMap[e.key.toLowerCase()];
+    if (target) {
+      e.preventDefault();
+      loadModule(target);
+    }
+  }
+});
