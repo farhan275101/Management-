@@ -2,28 +2,31 @@
    Variables & Base Reset
    ================================ */
 :root {
-  --maroon: #532533;
-  --maroon-dark: #3f1a25;
-  --maroon-light: #6b3344;
-  --cream-bg: #f8f5f0;
+  --maroon: #5A2A38;
+  --maroon-dark: #421e29;
+  --maroon-light: #7a3e4e;
+  --cream-bg: #F8F5F2;
   --sand-bg: #f2ece5;
   --white: #ffffff;
-  --ink: #241b1e;
-  --muted: #7e726f;
-  --muted-light: #a69b97;
-  --border: #eae3dc;
-  --border-strong: #dfd6cc;
-  --border-focus: #532533;
+  --ink: #2D2426;
+  --muted: #8E7F7C;
+  --muted-light: #B5A8A5;
+  --border: #E8E2DE;
+  --border-strong: #DCD2CC;
+  --border-focus: #5A2A38;
   --error-bg: #fdf2f2;
   --error-border: #f2c6c6;
   --error-text: #b42318;
-  --warn-bg: #fef6e6;
-  --warn-text: #9a5b00;
-  --success-bg: #edf7f1;
-  --success-text: #1b6b3a;
+  --warn-bg: #FFF9F0;
+  --warn-text: #B28400;
+  --success-bg: #F0F9F4;
+  --success-text: #1B7A43;
 
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --shadow-sm: 0 2px 4px rgba(90, 42, 56, 0.04);
+  --shadow-md: 0 4px 12px rgba(90, 42, 56, 0.08);
+  --shadow-lg: 0 12px 24px rgba(90, 42, 56, 0.12);
 }
 
 *,
@@ -1479,6 +1482,268 @@ body {
 }
 
 /* ================================
+   MODERN DASHBOARD COMPONENTS
+   ================================ */
+.dashboard-grid-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+/* KPI Widgets */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.kpi-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--maroon-light);
+}
+
+.kpi-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cream-bg);
+  color: var(--maroon);
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--maroon);
+  line-height: 1.1;
+}
+
+.kpi-sub {
+  font-size: 0.8rem;
+  color: var(--muted-light);
+}
+
+/* Menu Grid */
+.menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.menu-section-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--maroon);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.menu-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+
+.menu-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--maroon);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.menu-card:hover {
+  background: var(--cream-bg);
+  border-color: var(--maroon-light);
+  transform: scale(1.02);
+  box-shadow: var(--shadow-md);
+}
+
+.menu-card.active {
+  background: var(--maroon);
+  border-color: var(--maroon);
+  color: var(--white);
+}
+
+.menu-card.active::after {
+  opacity: 1;
+  background: var(--white);
+}
+
+.menu-card.active .menu-icon-wrap {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--white);
+}
+
+.menu-card.active .menu-title {
+  color: var(--white);
+}
+
+.menu-card.active .menu-stat {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.menu-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--sand-bg);
+  color: var(--maroon);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 1.5rem;
+}
+
+.menu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.menu-stat {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.menu-shortcut {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: var(--sand-bg);
+  border-radius: 4px;
+  color: var(--maroon);
+  opacity: 0.6;
+}
+
+.menu-card.active .menu-shortcut {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--white);
+}
+
+/* Tally Yellow Overrides */
+.tally-kbd {
+  background-color: var(--cream-bg);
+  border-color: var(--border);
+  color: var(--maroon);
+}
+
+/* Premium Header and Layout tweaks */
+.dash-header {
+  background: var(--white);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-logo-badge {
+  background: var(--maroon);
+  color: var(--white);
+  border: none;
+}
+
+.dash-logo-title {
+  color: var(--maroon);
+}
+
+.dash-logo-sub {
+  color: var(--muted);
+}
+
+.user-pill {
+  background: var(--cream-bg);
+  color: var(--maroon);
+  border-color: var(--border);
+}
+
+.logout-btn {
+  background: var(--white);
+  color: var(--maroon);
+  border-color: var(--maroon);
+}
+
+.logout-btn:hover {
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.dash-body {
+  background-color: var(--cream-bg);
+}
+
+.tally-bottom-bar {
+  background-color: var(--white);
+  border-top: 1px solid var(--border);
+}
+
+.tally-fn-btn {
+  background-color: var(--cream-bg);
+  border-color: var(--border);
+}
+
+.tally-fn-btn.active {
+  background-color: var(--maroon);
+  border-color: var(--maroon);
+}
+
+/* ================================
    Responsive (Tablet & Mobile)
    ================================ */
 @media (max-width: 1024px) {
@@ -1486,6 +1751,7 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
 
 @media (max-width: 900px) {
   .brand-panel,

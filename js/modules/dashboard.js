@@ -16,6 +16,29 @@ import {
   buildJobWorkSnapshot
 } from "./jobworkData.js";
 
+function getModuleIcon(module) {
+  switch (module) {
+    case "Masters":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`;
+    case "Stock IN":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+    case "Stock Register":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>`;
+    case "Job Work":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>`;
+    case "Barcoding":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M8 5v14M12 5v14M17 5v14M21 5v14"/></svg>`;
+    case "Orders":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>`;
+    case "Challan":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>`;
+    case "Reports":
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`;
+    default:
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>`;
+  }
+}
+
 let gatewayMenuIdx = 0;
 
 function getRecentActivityList() {
@@ -142,22 +165,25 @@ export function renderDashboard(onNavigate) {
     }
   ];
 
-  const menuRowsHtml = menuItems
+  const menuGridHtml = menuItems
     .map((it, i) => {
-      const secHtml = it.sec
-        ? `<div class="jw-sec-lbl ${i === 0 ? "first" : ""}">${esc(it.sec)}</div>`
-        : "";
+      const icon = getModuleIcon(it.module);
       return `
-        ${secHtml}
         <button
           type="button"
-          class="jw-menu-item ${i === gatewayMenuIdx ? "active" : ""}"
+          class="menu-card jw-menu-item ${i === gatewayMenuIdx ? "active" : ""}"
           data-idx="${i}"
           data-module="${esc(it.module)}"
           data-key="${esc(it.key)}"
         >
-          <span>${it.label}</span>
-          <span class="jw-menu-val">${esc(it.val)}</span>
+          <div class="menu-icon-wrap">
+            ${icon}
+          </div>
+          <div class="menu-info">
+            <span class="menu-title">${it.label}</span>
+            <span class="menu-stat">${esc(it.val)}</span>
+          </div>
+          <span class="menu-shortcut">[${it.key.toUpperCase()}]</span>
         </button>
       `;
     })
@@ -167,9 +193,11 @@ export function renderDashboard(onNavigate) {
     ? recentList
         .map(
           (r) => `
-        <div class="tally-recent-item">
-          <strong>${esc(r.label)}</strong>
-          <span>${esc(r.meta)}</span>
+        <div class="tally-recent-item" style="padding: 8px 0;">
+          <div>
+            <strong style="display:block;color:var(--ink);">${esc(r.label)}</strong>
+            <small style="color:var(--muted);">${esc(r.meta)}</small>
+          </div>
         </div>
       `
         )
@@ -177,72 +205,98 @@ export function renderDashboard(onNavigate) {
     : `<div class="tally-recent-item" style="color:var(--muted);">Abhi koi recent transaction nahi hai — Stock IN ya Masters se shuru karein.</div>`;
 
   const html = `
-    <div id="dashGatewayRoot">
-      <div class="tally-gateway-grid">
-        <!-- Left Side: Company Info, Live Metrics & Recent Activity -->
-        <div class="tally-company-card">
-          <div>
-            <div class="tally-company-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-              <div>
-                <small>Active Business Workspace</small>
-                <h2>${esc(firmName)}</h2>
-              </div>
-              <span class="jw-topbar-pill">Date: ${esc(fmtDate(todayIso))}</span>
-            </div>
+    <div id="dashGatewayRoot" class="dashboard-grid-container">
+      <!-- Top Bar: Company & Date -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--border);padding-bottom:16px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <span style="font-size:0.75rem;font-weight:600;letter-spacing:0.1em;color:var(--muted);text-transform:uppercase;">Active Business Workspace</span>
+          <h1 style="font-family:var(--font-serif);font-size:2.2rem;color:var(--maroon);margin:0;line-height:1.1;">${esc(firmName)}</h1>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <span class="register-pill" style="margin:0;">
+            <strong>${parties.length}</strong> Parties &bull; <strong>${karigars.length}</strong> Karigars &bull; <strong>${jwWorkers.length}</strong> Workers
+          </span>
+          <span class="register-pill" style="margin:0;">
+            Date: <strong>${esc(fmtDate(todayIso))}</strong>
+          </span>
+        </div>
+      </div>
 
-            <div class="tally-stat-list">
-              <div class="tally-stat-row">
-                <span>Total Parties &amp; Karigars</span>
-                <strong>${parties.length} Parties &bull; ${karigars.length} Karigars</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Separate Job Workers</span>
-                <strong>${jwWorkers.length} Workers</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Godam WIP (Kaam Baki)</span>
-                <strong>${jwSnap.totals.raw} Pcs</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Job Workers Ke Pass (Pending)</span>
-                <strong>${jwSnap.totals.pending} Pcs</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Finished Stock (Dispatch Ready)</span>
-                <strong>${finishedStock} Pcs</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Pending Orders Balance</span>
-                <strong>${pendingOrdersPcs} Pcs (${pendingOrdersList.length} Orders)</strong>
-              </div>
-              <div class="tally-stat-row">
-                <span>Aaj Ka Dispatch (Today)</span>
-                <strong>${todayDispatchedPcs} Pcs</strong>
-              </div>
-            </div>
+      <!-- KPI Widgets Row -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
           </div>
+          <span class="kpi-label">Godam WIP</span>
+          <span class="kpi-value">${jwSnap.totals.raw}</span>
+          <span class="kpi-sub">Pcs Kaam Baki</span>
+        </div>
 
-          <div class="tally-recent-box">
-            <div class="tally-recent-title">Recent Activity</div>
-            ${recentHtml}
+        <div class="kpi-card">
+          <div class="kpi-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+          </div>
+          <span class="kpi-label">Job Work Pending</span>
+          <span class="kpi-value">${jwSnap.totals.pending}</span>
+          <span class="kpi-sub">Pcs Workers Ke Pass</span>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          </div>
+          <span class="kpi-label">Finished Stock</span>
+          <span class="kpi-value">${finishedStock}</span>
+          <span class="kpi-sub">Pcs Dispatch Ready</span>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+          </div>
+          <span class="kpi-label">Pending Orders</span>
+          <span class="kpi-value">${pendingOrdersPcs}</span>
+          <span class="kpi-sub">${pendingOrdersList.length} Orders Balance</span>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+          </div>
+          <span class="kpi-label">Aaj Ka Dispatch</span>
+          <span class="kpi-value">${todayDispatchedPcs}</span>
+          <span class="kpi-sub">Pcs Dispatched Today</span>
+        </div>
+      </div>
+
+      <!-- Main Section: Grid & Recent Activity -->
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start;">
+        <!-- Left: Modern Menu Grid -->
+        <div class="menu-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="menu-section-title" style="border:none;padding:0;margin:0;">Operations &amp; Modules</h2>
+            <span style="font-size:0.75rem;color:var(--muted);"><span class="tally-kbd">&uarr; &darr;</span> Navigate &bull; <span class="tally-kbd">Enter</span> Open</span>
+          </div>
+          <div class="menu-grid">
+            ${menuGridHtml}
           </div>
         </div>
 
-        <!-- Right Side: Gateway of WEAVORA Menu -->
-        <div class="jw-menu-shell" style="margin:0;max-width:100%;">
-          <div class="jw-menu-head">
-            <span>Gateway of WEAVORA</span>
-            <span class="tally-kbd">Tally Mode</span>
+        <!-- Right: Recent Activity -->
+        <div class="panel-card" style="padding:20px;border-radius:16px;">
+          <h3 style="font-family:var(--font-serif);font-size:1.2rem;color:var(--maroon);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Recent Activity</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${recentHtml}
           </div>
-          ${menuRowsHtml}
-          <div class="jw-menu-footer">
-            <span><span class="tally-kbd">&uarr; &darr;</span> + <span class="tally-kbd">Enter</span> Open</span>
-            <span>Press Key: M, S, K, J, B, O, C, R</span>
+          <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted);">
+            Tip: Press letter keys <span class="tally-kbd">M</span>, <span class="tally-kbd">S</span>, <span class="tally-kbd">K</span>, <span class="tally-kbd">J</span> to quickly jump.
           </div>
         </div>
       </div>
 
-      <div class="tally-footer-bar" style="max-width:1220px;margin:16px auto 0;">
+      <!-- Footer Info -->
+      <div class="tally-footer-bar" style="margin-top:0;">
         <span><strong>Shortcuts:</strong> Kisi bhi screen par <span class="tally-kbd">Esc</span> ya <span class="tally-kbd">F1</span> dabakar wapas Gateway par aayein.</span>
         <span>Clarity in every detail. Control in every step.</span>
       </div>
