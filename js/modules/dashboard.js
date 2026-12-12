@@ -271,12 +271,15 @@ export function renderDashboard(onNavigate) {
       </div>
 
       <!-- Main Section: Grid & Recent Activity -->
-      <div style="display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start;">
+      <div class="dashboard-main-content">
         <!-- Left: Modern Menu Grid -->
         <div class="menu-section">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <h2 class="menu-section-title" style="border:none;padding:0;margin:0;">Operations &amp; Modules</h2>
-            <span style="font-size:0.75rem;color:var(--muted);"><span class="tally-kbd">&uarr; &darr;</span> Navigate &bull; <span class="tally-kbd">Enter</span> Open</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span style="font-size:0.75rem;color:var(--muted);"><span class="tally-kbd">&uarr; &darr;</span> Navigate</span>
+              <span style="font-size:0.75rem;color:var(--muted);"><span class="tally-kbd">Enter</span> Open</span>
+            </div>
           </div>
           <div class="menu-grid">
             ${menuGridHtml}
@@ -284,15 +287,17 @@ export function renderDashboard(onNavigate) {
         </div>
 
         <!-- Right: Recent Activity -->
-        <div class="panel-card" style="padding:20px;border-radius:16px;">
-          <h3 style="font-family:var(--font-serif);font-size:1.2rem;color:var(--maroon);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);">Recent Activity</h3>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${recentHtml}
+        <aside class="recent-activity-panel">
+          <div class="panel-card">
+            <h3 style="font-family:var(--font-serif);font-size:1.3rem;color:var(--maroon);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border);">Recent Activity</h3>
+            <div class="recent-list">
+              ${recentHtml}
+            </div>
+            <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);line-height:1.4;">
+              <strong>Pro Tip:</strong> Use shortcuts <span class="tally-kbd">M</span>, <span class="tally-kbd">S</span>, <span class="tally-kbd">K</span>, <span class="tally-kbd">J</span> to switch modules instantly.
+            </div>
           </div>
-          <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted);">
-            Tip: Press letter keys <span class="tally-kbd">M</span>, <span class="tally-kbd">S</span>, <span class="tally-kbd">K</span>, <span class="tally-kbd">J</span> to quickly jump.
-          </div>
-        </div>
+        </aside>
       </div>
 
       <!-- Footer Info -->
