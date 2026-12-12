@@ -8,7 +8,7 @@ export const STORAGE_KEYS = {
   STOCK_IN: "stock_in_list",
   JOB_WORK: "job_work_list",
   JW_GROUPS: "weavora_jw_groups",
-  JW_WORKER_META: "weavora_jw_worker_meta",
+  JW_WORKERS: "weavora_jw_workers",
   JW_FINAL_OUT: "weavora_jw_final_out",
   JW_BILLS: "weavora_jw_bills",
   JW_PAYMENTS: "weavora_jw_payments",
@@ -195,7 +195,7 @@ export function deleteStockIn(id) {
 }
 
 /* ================================
-   JOB WORK TRAIL (GROUPS, VOUCHERS, FINAL OUT, BILLS)
+   SEPARATE JOB WORK GROUPS & WORKERS
    ================================ */
 export const DEFAULT_JW_GROUPS = [
   { key: "cutting", label: "Cutting", outstation: false },
@@ -224,22 +224,82 @@ export function saveJobWorkGroup(groupObj) {
   const exists = list.some((g) => g.key === key);
   const updated = exists
     ? list.map((g) => (g.key === key ? { ...g, ...groupObj, key } : g))
-    : [...list, { key, label: groupObj.label.trim(), outstation: Boolean(groupObj.outstation) }];
+    : [
+        ...list,
+        {
+          key,
+          label: groupObj.label.trim(),
+          outstation: Boolean(groupObj.outstation)
+        }
+      ];
   saveData(STORAGE_KEYS.JW_GROUPS, updated);
   return updated;
 }
 
-export function getWorkerMetaMap() {
-  return getData(STORAGE_KEYS.JW_WORKER_META, {});
+export function deleteJobWorkGroup(key) {
+  const list = getJobWorkGroups().filter((g) => g.key !== key);
+  saveData(STORAGE_KEYS.JW_GROUPS, list);
+  return list;
 }
 
-export function setWorkerGroup(workerId, groupKey) {
-  const map = getWorkerMetaMap();
-  map[workerId] = { ...(map[workerId] || {}), group: groupKey };
-  saveData(STORAGE_KEYS.JW_WORKER_META, map);
-  return map;
+export function getJwWorkersList() {
+  return getData(STORAGE_KEYS.JW_WORKERS, []);
 }
 
+export function generateNextJwWorkerCode() {
+  const list = getJwWorkersList();
+  let maxNum = 0;
+  list.forEach((item) => {
+    const match = String(item.code || "").match(/^W-(\d+)$/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  return `W-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
+export function saveJwWorker(payload, editId = null) {
+  const list = getJwWorkersList();
+  const cleanMob = String(payload.mobile || "").replace(/\s+/g, "").trim();
+
+  if (cleanMob) {
+    const dup = list.some(
+      (item) =>
+        String(item.mobile || "").replace(/\s+/g, "").trim() === cleanMob &&
+        item.id !== editId
+    );
+    if (dup) {
+      return { success: false, message: "Yeh Mobile No pehle se maujood hai!" };
+    }
+  }
+
+  if (editId) {
+    const updated = list.map((item) =>
+      item.id === editId ? { ...item, ...payload } : item
+    );
+    saveData(STORAGE_KEYS.JW_WORKERS, updated);
+    return { success: true, mode: "updated" };
+  }
+
+  const newWorker = {
+    id: generateId(),
+    code: generateNextJwWorkerCode(),
+    createdAt: new Date().toISOString(),
+    ...payload
+  };
+  list.unshift(newWorker);
+  saveData(STORAGE_KEYS.JW_WORKERS, list);
+  return { success: true, mode: "created", code: newWorker.code };
+}
+
+export function deleteJwWorker(id) {
+  return deleteRecord(STORAGE_KEYS.JW_WORKERS, id);
+}
+
+/* ================================
+   JOB WORK VOUCHERS, FINAL OUT & BILLS
+   ================================ */
 export function getJobWorkList() {
   return getData(STORAGE_KEYS.JOB_WORK, []);
 }
@@ -483,9 +543,7 @@ export function exportBackupData() {
   };
 
   Object.values(STORAGE_KEYS).forEach((storageKey) => {
-    let fallback = [];
-    if (storageKey === STORAGE_KEYS.FINISHED_STOCK) fallback = 0;
-    if (storageKey === STORAGE_KEYS.JW_WORKER_META) fallback = {};
+    const fallback = storageKey === STORAGE_KEYS.FINISHED_STOCK ? 0 : [];
     payload.data[storageKey] = getData(storageKey, fallback);
   });
 
