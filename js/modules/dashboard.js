@@ -2,6 +2,7 @@ import {
   STORAGE_KEYS,
   getData,
   getFinishedStock,
+  reconcileStock,
   getStockInList,
   getOrdersList,
   getChallansList,
@@ -216,6 +217,7 @@ export function renderDashboard(onNavigate) {
           <span class="register-pill" style="margin:0;">
             <strong>${parties.length}</strong> Parties &bull; <strong>${karigars.length}</strong> Karigars &bull; <strong>${jwWorkers.length}</strong> Workers
           </span>
+          <button type="button" id="fixStockBtn" class="btn-secondary" style="flex:none;padding:6px 12px;font-size:0.8rem;">Fix Stock</button>
           <span class="register-pill" style="margin:0;">
             Date: <strong>${esc(fmtDate(todayIso))}</strong>
           </span>
@@ -309,6 +311,15 @@ export function renderDashboard(onNavigate) {
   `;
 
   appContent.innerHTML = html;
+
+  const fixBtn = document.getElementById("fixStockBtn");
+  if (fixBtn) {
+    fixBtn.addEventListener("click", () => {
+      const newStock = reconcileStock();
+      alert(`Stock corrected to ${newStock} Pcs`);
+      loadModule("Dashboard");
+    });
+  }
 
   // Mouse Click Events
   const buttons = appContent.querySelectorAll(".jw-menu-item");
