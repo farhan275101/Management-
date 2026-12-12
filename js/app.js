@@ -1,3 +1,4 @@
+import { initAuth } from "./modules/auth.js";
 import { renderDashboard } from "./modules/dashboard.js";
 import { renderMasters } from "./modules/masters.js";
 import { renderStockIn } from "./modules/stock.js";
@@ -9,16 +10,7 @@ import { renderChallan } from "./modules/challan.js";
 import { renderReports } from "./modules/reports.js";
 
 // DOM Elements
-const loginScreen = document.getElementById("loginScreen");
 const dashboardScreen = document.getElementById("dashboardScreen");
-
-const loginForm = document.getElementById("loginForm");
-const usernameInput = document.getElementById("username");
-const passwordInput = document.getElementById("password");
-const toggleBtn = document.getElementById("togglePassword");
-const errorAlert = document.getElementById("errorAlert");
-const logoutBtn = document.getElementById("logoutBtn");
-
 const menuToggleBtn = document.getElementById("menuToggleBtn");
 const dashSidebar = document.getElementById("dashSidebar");
 const sidebarOverlay = document.getElementById("sidebarOverlay");
@@ -26,53 +18,7 @@ const navItems = document.querySelectorAll(".nav-item");
 
 let currentModule = "Dashboard";
 
-// 1. Password Show / Hide Toggle
-toggleBtn.addEventListener("click", function () {
-  const isPassword = passwordInput.type === "password";
-  passwordInput.type = isPassword ? "text" : "password";
-  this.textContent = isPassword ? "Hide" : "Show";
-  this.setAttribute(
-    "aria-label",
-    isPassword ? "Hide password" : "Show password"
-  );
-});
-
-[usernameInput, passwordInput].forEach((input) => {
-  input.addEventListener("input", () => {
-    errorAlert.classList.remove("show");
-  });
-});
-
-// 2. Login Validation Logic
-loginForm.addEventListener("submit", function (e) {
-  e.preventDefault();
-
-  const enteredUser = usernameInput.value.trim();
-  const enteredPass = passwordInput.value;
-
-  if (enteredUser === "admin" && enteredPass === "admin123") {
-    errorAlert.classList.remove("show");
-    loginScreen.style.display = "none";
-    dashboardScreen.style.display = "flex";
-    loadModule("Dashboard");
-  } else {
-    errorAlert.classList.add("show");
-    passwordInput.focus();
-  }
-});
-
-// 3. Logout Logic
-logoutBtn.addEventListener("click", function () {
-  dashboardScreen.style.display = "none";
-  loginScreen.style.display = "flex";
-  passwordInput.value = "";
-  passwordInput.type = "password";
-  toggleBtn.textContent = "Show";
-  errorAlert.classList.remove("show");
-  closeMobileSidebar();
-});
-
-// 4. Module Router / Sidebar Navigation Logic
+// 1. Module Router / Sidebar Navigation Logic
 function loadModule(moduleName) {
   currentModule = moduleName;
 
@@ -122,7 +68,7 @@ navItems.forEach((btn) => {
   });
 });
 
-// 5. Mobile Sidebar Drawer Logic
+// 2. Mobile Sidebar Drawer Logic
 function closeMobileSidebar() {
   dashSidebar.classList.remove("open");
   sidebarOverlay.classList.remove("show");
@@ -135,7 +81,7 @@ menuToggleBtn.addEventListener("click", () => {
 
 sidebarOverlay.addEventListener("click", closeMobileSidebar);
 
-// 6. Global Tally Keyboard Shortcuts (F1, Esc, Alt+Key)
+// 3. Global Tally Keyboard Shortcuts (F1, Esc, Alt+Key)
 document.addEventListener("keydown", (e) => {
   if (dashboardScreen.style.display !== "flex") return;
 
@@ -207,4 +153,10 @@ document.addEventListener("keydown", (e) => {
       loadModule(target);
     }
   }
+});
+
+// 4. Initialize Auth System
+initAuth({
+  onLoginSuccess: () => loadModule("Dashboard"),
+  onLogout: closeMobileSidebar
 });
